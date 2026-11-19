@@ -1,0 +1,22 @@
+{
+  "output_throughput": {
+    "mean": 72.83477299459118,
+    "sample_sd": 0.828149880809992
+  },
+  "total_token_throughput": {
+    "mean": 364.17386497295587,
+    "sample_sd": 4.140749404049953
+  },
+  "mean_ttft_ms": {
+    "mean": 598.5986753366888,
+    "sample_sd": 8.125611783772413
+  },
+  "mean_tpot_ms": {
+    "mean": 37.30278029682375,
+    "sample_sd": 0.8277132363201378
+  },
+  "mean_e2el_ms": {
+    "mean": 1754.984864538225,
+    "sample_sd": 19.99622914518262
+  }
+}

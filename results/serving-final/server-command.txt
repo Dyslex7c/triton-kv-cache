@@ -1,0 +1,1 @@
+vllm serve /workspace/kvqt/.models/qwen-fp16 --served-model-name Qwen/Qwen2.5-1.5B-Instruct --host 127.0.0.1 --port 8765 --dtype half --kv-cache-dtype auto --no-enable-prefix-caching --max-model-len 512 --max-num-seqs 4 --max-num-batched-tokens 512 --kv-cache-memory-bytes 100663296 --seed 42 

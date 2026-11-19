@@ -1,0 +1,1 @@
+vllm bench latency --model /workspace/kvqt/.models/qwen-fp16 --dtype half --kv-cache-dtype auto --no-enable-prefix-caching --max-model-len 512 --max-num-seqs 4 --max-num-batched-tokens 512 --kv-cache-memory-bytes 100663296 --seed 42 --input-len 128 --output-len 32 --batch-size 1 --num-iters-warmup 2 --num-iters 5 --output-json /workspace/kvqt/results/offline/latency-batch-1.json

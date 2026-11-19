@@ -1,0 +1,16 @@
+{
+  "verified_at_utc": "2026-11-19T10:10:41.824684+00:00",
+  "device": "Apple M3",
+  "execution": "Triton AST to MSL via nbx-triton-apple, compiled and dispatched via torch.mps.compile_shader",
+  "triton_interpreter": false,
+  "python": "3.12.12",
+  "platform": "macOS-15.7.3-arm64-arm-64bit",
+  "torch": "2.14.0",
+  "triton": "3.8.0+git4a15f415.nbx1",
+  "nbx_triton_apple": "0.1.0",
+  "kernel": "triton_add_one",
+  "generated_msl_sha256": "7e3b275db272ace6a701a5a0872123e308719715026c1d44ad2146ebabad0057",
+  "dtype": "torch.float16",
+  "verified_elements": 513,
+  "max_absolute_error": 0.0
+}

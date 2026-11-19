@@ -1,0 +1,41 @@
+W1119 15:29:03.990000 45135 torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1119 15:29:03.990000 45135 torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1119 15:29:03.991000 45135 torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+W1119 15:29:06.006000 45135 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+objc[45135]: Class AVFFrameReceiver is implemented in both /opt/homebrew/Cellar/ffmpeg/9.0.1_1/lib/libavdevice.63.1.101.dylib (0x16adf4328) and /workspace/kvqt/.venv/lib/python3.12/site-packages/cv2/.dylibs/libavdevice.63.1.102.dylib (0x16af14328). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+objc[45135]: Class AVFAudioReceiver is implemented in both /opt/homebrew/Cellar/ffmpeg/9.0.1_1/lib/libavdevice.63.1.101.dylib (0x16adf4378) and /workspace/kvqt/.venv/lib/python3.12/site-packages/cv2/.dylibs/libavdevice.63.1.102.dylib (0x16af14378). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+W1119 15:29:07.359000 45135 torch/_library/triton.py:53] Triton not available, find_triton_kernels = []
+usage: vllm bench throughput [options]
+
+Benchmark offline inference throughput.
+
+Config Groups:
+  options
+  ModelConfig             Configuration for the model.
+  LoadConfig              Configuration for loading the model weights.
+  AttentionConfig         Configuration for attention mechanisms in vLLM.
+  MambaConfig             Configuration for Mamba SSM backends.
+  StructuredOutputsConfig Dataclass which contains structured outputs config
+                          for the engine.
+  ParallelConfig          Configuration for the distributed execution.
+  CacheConfig             Configuration for the KV cache.
+  OffloadConfig           Configuration for model weight offloading to reduce
+                          GPU memory usage.
+  MultiModalConfig        Controls the behavior of multimodal models.
+  LoRAConfig              Configuration for LoRA.
+  LoggingConfig           vLLM logging. Default ``dictConfig`` adds a
+                          formatted stream handler.
+  ObservabilityConfig     Configuration for observability - metrics and
+                          tracing.
+  SchedulerConfig         Scheduler configuration.
+  CompilationConfig       Configuration for compilation.
+  KernelConfig            Configuration for kernel selection and warmup
+                          behavior.
+  VllmConfig              Dataclass which contains all vllm-related
+                          configuration. This simplifies passing around the
+                          distinct configurations in the codebase.
+
+For full list:            vllm bench throughput --help=all
+For a section:            vllm bench throughput --help=ModelConfig    (case-insensitive)
+For a flag:               vllm bench throughput --help=max-model-len  (_ or - accepted)
+Documentation:            https://docs.vllm.ai

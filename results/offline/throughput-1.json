@@ -1,0 +1,8 @@
+{
+    "model_id": "/workspace/kvqt/.models/qwen-fp16",
+    "elapsed_time": 3.6231462908908725,
+    "num_requests": 8,
+    "total_num_tokens": 1280,
+    "requests_per_second": 2.208025665459103,
+    "tokens_per_second": 353.2841064734565
+}

@@ -1,0 +1,48 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments & dependencies
+.venv/
+venv/
+ENV/
+env/
+triton-check/
+
+# Model weights & large checkpoints
+.models/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+
+# Results repeats & temp logs
+results/*-repeat*
+*.tmp
+tmp/
+
+# macOS system files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+
+# Editor & IDE settings
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment variables & secrets
+.env
+.env.*
+*.pem
+*.key

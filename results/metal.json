@@ -1,0 +1,25 @@
+{
+  "python": "3.12.12",
+  "platform": "macOS-15.7.3-arm64-arm-64bit",
+  "packages": {
+    "torch": "2.14.0",
+    "vllm": "0.33.0+cpu",
+    "vllm-metal": "0.33.0",
+    "mlx": "0.32.4"
+  },
+  "pytorch_fp16_matmul_on_mps": [
+    [
+      7.0,
+      10.0
+    ],
+    [
+      15.0,
+      22.0
+    ]
+  ],
+  "vllm_platform": "MetalPlatform",
+  "mlx_device": "Device(gpu, 0)",
+  "device_name": "Apple M3",
+  "unified_memory_bytes": 17179869184,
+  "verified_at_utc": "2026-11-19T09:56:08.497434+00:00"
+}
