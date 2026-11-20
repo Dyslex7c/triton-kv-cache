@@ -20,6 +20,8 @@ triton-check/
 
 # Results repeats & temp logs
 results/*-repeat*
+results/**/*-repeat*
+*-repeat*
 *.tmp
 tmp/
 

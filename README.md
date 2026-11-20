@@ -17,6 +17,19 @@ With four concurrent requests, the HTTP server generated **72.83 ± 0.83 output 
 
 Both throughput figures average three trials, each with four warmup requests and eight measured requests. Offline batch latencies average five iterations after two warmups. HTTP serving uses greedy decoding, while the offline commands use their built-in sampling settings. All runs use a 512-token context limit, at most four sequences and a 96 MiB KV cache budget. The measurements are specific to Apple Metal. [Offline summary](results/offline/summary.json) · [Hardware and package versions](results/metal.json) · [Weight verification](results/model.json)
 
+## FP8 KV cache on the Apple M3
+
+On November 19, 2026, both `vllm bench throughput` and `vllm serve` exited during engine configuration with `--kv-cache-dtype fp8`. vLLM Metal 0.33.0 rejects FP8 for the paged KV cache. The attempted run kept Qwen's FP16 weights and the FP16 benchmark settings. FP8 throughput, maximum resident batch size, and maximum per-request context are **unmeasured**. The engine exited before allocating the cache or processing a request. The configured four sequences and 512 tokens are workload limits. [Throughput log](results/fp8/offline/throughput-1.log) · [Server log](results/fp8/serving/server.log) · [Metal dtype validation](https://github.com/vllm-project/vllm-metal/blob/v0.33.0/vllm_metal/platform.py#L690-L718)
+
+The same benchmark runners accept FP8 on a backend that supports it:
+
+```bash
+python benchmark.py --model .models/qwen-fp16 --output-dir results/fp8/offline-repeat --kv-cache-dtype fp8
+bash run_serving.sh .models/qwen-fp16 results/fp8/serving-repeat fp8
+```
+
+These commands reproduce the fixed workload. Measuring capacity requires a separate run with the artificial 96 MiB cache cap lifted, context length held fixed while varying resident batch size, and batch size held fixed while varying context length. Record cache preemption, model limits, and allocator OOMs separately. For a hardware-matched comparison, measure FP16 and FP8 on the same device.
+
 ## Reproduce the local run
 
 From the project directory on an Apple Silicon Mac with Metal access and Python 3.12, install the matching vLLM core and Metal plugin into a virtual environment. The upstream core wheel carries a `+cpu` build label. The plugin selects the Apple GPU at runtime. [vLLM Metal](https://github.com/vllm-project/vllm-metal)

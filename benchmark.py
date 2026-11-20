@@ -1,4 +1,4 @@
-"""Run vLLM's offline FP16 benchmarks on the locally prepared model."""
+"""Benchmark a vLLM KV cache dtype with FP16 model weights."""
 
 import argparse
 import json
@@ -35,6 +35,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True, type=Path, help="Local FP16 model directory")
     parser.add_argument("--output-dir", required=True, type=Path, help="New results directory")
+    parser.add_argument("--kv-cache-dtype", choices=("auto", "fp8"), default="auto",
+                        help="Use the model dtype (FP16) or request vLLM's FP8 KV cache")
     args = parser.parse_args()
     if not args.model.is_dir():
         parser.error("The model directory must exist")
@@ -42,7 +44,7 @@ def main():
     output.mkdir(parents=True)
     os.environ.update(HF_HUB_OFFLINE="1", VLLM_NO_USAGE_STATS="1")
     engine = [
-        "--model", str(args.model.resolve()), "--dtype", "half", "--kv-cache-dtype", "auto",
+        "--model", str(args.model.resolve()), "--dtype", "half", "--kv-cache-dtype", args.kv_cache_dtype,
         "--no-enable-prefix-caching", "--max-model-len", "512", "--max-num-seqs", "4",
         "--max-num-batched-tokens", "512", "--kv-cache-memory-bytes", "100663296",
         "--seed", "42",

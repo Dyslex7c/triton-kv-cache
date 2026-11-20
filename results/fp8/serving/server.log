@@ -1,0 +1,68 @@
+W1119 19:22:10.731000 87034 torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1119 19:22:10.732000 87034 torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1119 19:22:10.732000 87034 torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+W1119 19:22:14.766000 87034 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+objc[87034]: Class AVFFrameReceiver is implemented in both /opt/homebrew/Cellar/ffmpeg/9.0.1_1/lib/libavdevice.63.1.101.dylib (0x1652d0328) and /workspace/kvqt/.venv/lib/python3.12/site-packages/cv2/.dylibs/libavdevice.63.1.102.dylib (0x16608c328). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+objc[87034]: Class AVFAudioReceiver is implemented in both /opt/homebrew/Cellar/ffmpeg/9.0.1_1/lib/libavdevice.63.1.101.dylib (0x1652d0378) and /workspace/kvqt/.venv/lib/python3.12/site-packages/cv2/.dylibs/libavdevice.63.1.102.dylib (0x16608c378). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+W1119 19:22:17.392000 87034 torch/_library/triton.py:53] Triton not available, find_triton_kernels = []
+(APIServer pid=87034) INFO 11-19 19:22:17 [startup.py:38] 
+(APIServer pid=87034) INFO 11-19 19:22:17 [startup.py:38]        █     █     █▄   ▄█
+(APIServer pid=87034) INFO 11-19 19:22:17 [startup.py:38]  ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.33.0
+(APIServer pid=87034) INFO 11-19 19:22:17 [startup.py:38]   █▄█▀ █     █     █     █  model   /workspace/kvqt/.models/qwen-fp16
+(APIServer pid=87034) INFO 11-19 19:22:17 [startup.py:38]    ▀▀  ▀▀▀▀▀ ▀▀▀▀▀ ▀     ▀
+(APIServer pid=87034) INFO 11-19 19:22:17 [startup.py:38] 
+(APIServer pid=87034) INFO 11-19 19:22:17 [startup.py:96] non-default args: {'model_tag': '/workspace/kvqt/.models/qwen-fp16', 'host': '127.0.0.1', 'port': 8765, 'model': '/workspace/kvqt/.models/qwen-fp16', 'dtype': 'half', 'seed': 42, 'max_model_len': 512, 'served_model_name': ['Qwen/Qwen2.5-1.5B-Instruct'], 'kv_cache_memory_bytes': 100663296, 'kv_cache_dtype': 'fp8', 'enable_prefix_caching': False, 'max_num_batched_tokens': 512, 'max_num_seqs': 4}
+(APIServer pid=87034) WARNING 11-19 19:22:17 [system_utils.py:278] Found ulimit of 2048 and failed to automatically increase with error current limit exceeds maximum limit. This can cause fd limit errors like `OSError: [Errno 24] Too many open files`. Consider increasing with ulimit -n
+(APIServer pid=87034) INFO 11-19 19:22:17 [model.py:744] Resolved architecture: Qwen2ForCausalLM
+(APIServer pid=87034) INFO 11-19 19:22:17 [model.py:2170] Using max model len 512
+(APIServer pid=87034) INFO 11-19 19:22:17 [cache.py:484] Using fp8 data type to store kv cache. It reduces the GPU memory footprint and boosts the performance. Meanwhile, it may cause accuracy drop without a proper scaling factor
+(APIServer pid=87034) INFO 11-19 19:22:17 [scheduler.py:310] Chunked prefill is enabled with max_num_batched_tokens=512.
+(APIServer pid=87034) INFO 11-19 19:22:17 [kernel.py:480] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['native'])
+Traceback (most recent call last):
+  File "/workspace/kvqt/.venv/bin/vllm", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/workspace/kvqt/.venv/lib/python3.12/site-packages/vllm/entrypoints/cli/main.py", line 117, in main
+    args.dispatch_function(args)
+  File "/workspace/kvqt/.venv/lib/python3.12/site-packages/vllm/entrypoints/cli/serve.py", line 156, in cmd
+    uvloop.run(run_server(args))
+  File "/workspace/kvqt/.venv/lib/python3.12/site-packages/uvloop/__init__.py", line 96, in run
+    return __asyncio.run(
+           ^^^^^^^^^^^^^^
+  File "/workspace/.local/share/uv/python/cpython-3.12.12-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/workspace/.local/share/uv/python/cpython-3.12.12-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "uvloop/loop.pyx", line 1515, in uvloop.loop.Loop.run_until_complete
+  File "/workspace/kvqt/.venv/lib/python3.12/site-packages/uvloop/__init__.py", line 48, in wrapper
+    return await main
+           ^^^^^^^^^^
+  File "/workspace/kvqt/.venv/lib/python3.12/site-packages/vllm/entrypoints/launchers/api_server/entry.py", line 176, in run_server
+    await run_server_worker(listen_address, sock, args, **uvicorn_kwargs)
+  File "/workspace/kvqt/.venv/lib/python3.12/site-packages/vllm/entrypoints/launchers/api_server/entry.py", line 190, in run_server_worker
+    async with build_async_engine_client(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/.local/share/uv/python/cpython-3.12.12-macos-aarch64-none/lib/python3.12/contextlib.py", line 210, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/kvqt/.venv/lib/python3.12/site-packages/vllm/entrypoints/launchers/api_server/entry.py", line 60, in build_async_engine_client
+    async with build_async_engine_client_from_engine_args(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/.local/share/uv/python/cpython-3.12.12-macos-aarch64-none/lib/python3.12/contextlib.py", line 210, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/kvqt/.venv/lib/python3.12/site-packages/vllm/entrypoints/launchers/api_server/entry.py", line 82, in build_async_engine_client_from_engine_args
+    vllm_config = engine_args.create_engine_config(usage_context=usage_context)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/kvqt/.venv/lib/python3.12/site-packages/vllm/engine/arg_utils.py", line 2883, in create_engine_config
+    config = VllmConfig(
+             ^^^^^^^^^^^
+  File "/workspace/kvqt/.venv/lib/python3.12/site-packages/pydantic/_internal/_dataclasses.py", line 121, in __init__
+    s.__pydantic_validator__.validate_python(ArgsKwargs(args, kwargs), self_instance=s)
+  File "/workspace/kvqt/.venv/lib/python3.12/site-packages/vllm/config/vllm.py", line 2067, in __post_init__
+    current_platform.check_and_update_config(self)
+  File "/workspace/kvqt/.venv/lib/python3.12/site-packages/vllm_metal/platform.py", line 712, in check_and_update_config
+    raise NotImplementedError(
+NotImplementedError: vllm-metal does not support --kv-cache-dtype fp8: the paged KV cache is stored in the model dtype. Use --kv-cache-dtype float16, or enable TurboQuant with --additional-config '{"turboquant": true}'.

@@ -2,10 +2,15 @@
 # Run from a Python environment with vLLM installed.
 set -euo pipefail
 
-if [[ $# -ne 2 ]]; then
-  echo "Usage: bash run_serving.sh LOCAL_FP16_MODEL NEW_RESULTS_DIR" >&2
+if [[ $# -lt 2 || $# -gt 3 ]]; then
+  echo "Usage: bash run_serving.sh LOCAL_FP16_MODEL NEW_RESULTS_DIR [auto|fp8]" >&2
   exit 2
 fi
+cache_dtype=${3:-auto}
+case "$cache_dtype" in
+  auto|fp8) ;;
+  *) echo "Expected KV cache dtype auto or fp8" >&2; exit 2 ;;
+esac
 model=$(cd "$1" && pwd)
 mkdir -p "$(dirname "$2")"
 mkdir "$2"  # Keep prior bench JSON and logs intact.
@@ -21,7 +26,7 @@ if curl -s --max-time 1 "$url/" >/dev/null; then
 fi
 
 server=(vllm serve "$model" --served-model-name "$name" --host 127.0.0.1
-  --port "$port" --dtype half --kv-cache-dtype auto --no-enable-prefix-caching
+  --port "$port" --dtype half --kv-cache-dtype "$cache_dtype" --no-enable-prefix-caching
   --max-model-len 512 --max-num-seqs 4 --max-num-batched-tokens 512
   --kv-cache-memory-bytes 100663296 --seed 42)
 printf '%q ' "${server[@]}" > "$out/server-command.txt"
