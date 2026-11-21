@@ -1,0 +1,91 @@
+{
+  "device": "mps",
+  "interpreter": false,
+  "seed": 42,
+  "lessons": {
+    "vector-add": [
+      {
+        "output_shape": [
+          128
+        ],
+        "output_dtype": "torch.float16",
+        "max_abs_error": 0.0,
+        "atol": 0,
+        "rtol": 0
+      },
+      {
+        "output_shape": [
+          259
+        ],
+        "output_dtype": "torch.float16",
+        "max_abs_error": 0.0,
+        "atol": 0,
+        "rtol": 0
+      }
+    ],
+    "softmax": [
+      {
+        "output_shape": [
+          3,
+          32
+        ],
+        "output_dtype": "torch.float32",
+        "max_abs_error": 3.725290298461914e-09,
+        "atol": 1e-06,
+        "rtol": 1e-05
+      },
+      {
+        "output_shape": [
+          3,
+          53
+        ],
+        "output_dtype": "torch.float32",
+        "max_abs_error": 3.725290298461914e-09,
+        "atol": 1e-06,
+        "rtol": 1e-05
+      }
+    ],
+    "matmul": [
+      {
+        "input_shapes": [
+          [
+            16,
+            16
+          ],
+          [
+            16,
+            16
+          ]
+        ],
+        "output_shape": [
+          16,
+          16
+        ],
+        "output_dtype": "torch.float32",
+        "max_abs_error": 0.0,
+        "atol": 0.002,
+        "rtol": 0.001
+      },
+      {
+        "input_shapes": [
+          [
+            19,
+            35
+          ],
+          [
+            35,
+            23
+          ]
+        ],
+        "output_shape": [
+          19,
+          23
+        ],
+        "output_dtype": "torch.float32",
+        "max_abs_error": 0.0,
+        "atol": 0.002,
+        "rtol": 0.001
+      }
+    ]
+  }
+}

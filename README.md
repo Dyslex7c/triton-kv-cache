@@ -64,3 +64,25 @@ uv venv --python 3.12 --seed .venv/triton-check
 PYTHONPATH="$PWD/.venv/lib/python3.12/site-packages" \
   .venv/triton-check/bin/python local_triton.py --output results/local-triton-repeat.json
 ```
+
+## Triton exercises and group-wise INT8 quantization
+
+The three exercises ran in order on the M3. Each compares a small kernel with PyTorch on aligned and partial tiles. [Exercise code](tutorials.py) · [Measured errors](results/triton-tutorials.json)
+
+| Exercise | How the work is divided | Boundary case checked |
+| --- | --- | --- |
+| [Vector add](https://triton-lang.org/main/getting-started/tutorials/01-vector-add.html) | Each program adds 128 elements. Its grid index selects the first element. | With 259 inputs, only three lanes of the last program may load or store. |
+| [Fused softmax](https://triton-lang.org/main/getting-started/tutorials/02-fused-softmax.html) | Each program subtracts one row's maximum, exponentiates, sums, and normalizes in one kernel. | A 53-column row occupies a 64-lane tile. Padding with negative infinity gives those lanes zero probability. |
+| [Matrix multiplication](https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html) | Each program owns a 16 × 16 output tile. Each `tl.dot` multiplies two FP16 tiles and adds the product to an FP32 accumulator. | For (19 × 35) times (35 × 23), zero-padded loads handle the inner tail and masked stores handle both output edges. |
+
+`qk, qv, sk, sv = quantize_kv(k, v, group_size=32)` accepts finite FP16 tensors in **[batch, KV head, token, channel]** order. K and V have independent scales. For each batch, head and channel, consecutive tokens share an FP32 scale equal to their maximum absolute value divided by 127. A group of zeros uses scale 1. The kernel rounds to nearest, ties to even, and stores signed INT8 codes. To reconstruct token `t` of K, multiply its code by `sk[b, h, t // group_size, d]`. V uses `sv` identically. A partially filled group uses only its valid tokens. [Kernel](quantize_kv.py)
+
+On nine synthetic cases, all 74,338 codes and 3,178 scales matched the independent PyTorch reference exactly on the M3. Reconstruction error peaked at 0.500002 times the local scale, including FP32 rounding. The saved 4 × 4 example includes the inputs, signed codes and scales for both K and V. Other cases exercise group sizes 16, 32 and 64, FP16 subnormals, isolated outliers, and non-contiguous inputs. [Reference and checks](validate_quantization.py) · [Validation results](results/quantization.json)
+
+Run from the project directory after the local Triton setup above:
+
+```bash
+export PYTHONPATH="$PWD/.venv/lib/python3.12/site-packages"
+.venv/triton-check/bin/python tutorials.py all --device mps
+.venv/triton-check/bin/python validate_quantization.py --device mps
+```

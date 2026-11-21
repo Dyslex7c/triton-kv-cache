@@ -1,20 +1,17 @@
 """Compile a Triton kernel to MSL and execute it with PyTorch on Apple Silicon."""
 
 import argparse
-import hashlib
 import json
-import os
 import platform
 from datetime import datetime, timezone
 from importlib.metadata import version
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 import torch
 import triton
 import triton.language as tl
-from triton.backends.compiler import GPUTarget
-from triton.compiler import ASTSource
+
+from triton_runner import launch
 
 
 @triton.jit
@@ -29,26 +26,9 @@ def run():
         raise RuntimeError("The smoke check requires access to the Apple GPU.")
     n = 513  # Exercise a masked tail.
     block = 128
-    source = ASTSource(
-        add_one,
-        signature={"x": "*fp16", "out": "*fp16", "n": "constexpr", "block": "constexpr"},
-        constexprs={"n": n, "block": block},
-    )
-    target = GPUTarget("mps", "apple_m", 32)
-    # This machine has the system Metal runtime but lacks xcrun metal/metallib.
-    # Keep the source-only compiler artifacts out of Triton's normal cache.
-    with TemporaryDirectory(prefix="kvqt-triton-") as cache:
-        triton.knobs.cache.dir = cache
-        os.environ["TRITON_MSL_NO_COMPILE"] = "1"
-        compiled = triton.compile(source, target=target, options={"num_warps": 4})
-        shader = compiled.asm["msl"]
-        launch = getattr(torch.mps.compile_shader(shader), compiled.name)
-        threads_per_group = compiled.metadata.num_warps * target.warp_size
-        values = torch.arange(n, dtype=torch.float16, device="mps")
-        actual = torch.full_like(values, float("nan"))
-        launch(values, actual, threads=triton.cdiv(n, block) * threads_per_group,
-               group_size=threads_per_group)
-        torch.mps.synchronize()
+    values = torch.arange(n, dtype=torch.float16, device="mps")
+    actual = torch.full_like(values, float("nan"))
+    compiled = launch(add_one, (triton.cdiv(n, block),), values, actual, n=n, block=block)
     expected = torch.arange(1, n + 1, dtype=torch.float16)
     observed = actual.cpu()
     torch.testing.assert_close(observed, expected, rtol=0, atol=0)
@@ -62,8 +42,7 @@ def run():
         "torch": str(torch.__version__),
         "triton": version("triton"),
         "nbx_triton_apple": version("nbx-triton-apple"),
-        "kernel": compiled.name,
-        "generated_msl_sha256": hashlib.sha256(shader.encode()).hexdigest(),
+        **compiled,
         "dtype": str(actual.dtype),
         "verified_elements": n,
         "max_absolute_error": (observed - expected).abs().max().item(),
