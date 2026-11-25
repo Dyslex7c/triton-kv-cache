@@ -86,3 +86,76 @@ export PYTHONPATH="$PWD/.venv/lib/python3.12/site-packages"
 .venv/triton-check/bin/python tutorials.py all --device mps
 .venv/triton-check/bin/python validate_quantization.py --device mps
 ```
+
+## Fused INT8 decode attention
+
+`fused_attention` computes attention for one query token per sequence, using the same group-wise INT8 cache produced by `quantize_kv`. The query is FP16 with shape `[batch, query heads, head dimension]`. Each sequence supplies its visible context in a contiguous cache, and adjacent query heads share a KV head. One Triton program streams the cache for one query head. It keeps the softmax maximum, denominator and weighted value sum in FP32, and writes one FP16 output vector. Decoded K/V and attention weights stay off the global-memory write path. [Kernel](fused_attention.py)
+
+```python
+from fused_attention import fused_attention
+from quantize_kv import quantize_kv
+
+cache = quantize_kv(k, v, group_size=32)
+output = fused_attention(q, *cache, group_size=32)
+```
+
+### Correctness
+
+All 22 configurations across seven synthetic cases passed with both four and eight warps on the M3 and in the Triton CPU interpreter. The validator checks an example by hand, partial token groups and head dimensions, grouped-query head mapping, zero and uniform attention, and large logits whose maximum changes across tiles. Debug mode returns scaled attention logits and the kernel's log-sum-exp. The validator reconstructs probabilities with `exp(logits - logsumexp)`, checks that each row sums to one, and independently checks the output of the production kernel. [Validator](validate_attention.py) · [Four-warp errors and tolerances](results/attention-validation.json) · [Eight-warp errors and tolerances](results/attention-validation-w8.json)
+
+The Qwen-shaped fixture used 12 query heads, 2 KV heads, 193 tokens and a head dimension of 128. The table gives maximum absolute errors across layouts, tile sizes and both warp counts.
+
+| Inputs to the dense CPU FP64 reference | Attention logits | Attention weights | Attention output |
+| --- | ---: | ---: | ---: |
+| Original FP16 cache | 0.020083 | 0.0011022 | 0.003603 |
+| Explicitly dequantized INT8 cache | 4.17e-7 | 4.15e-8 | 0.000121 |
+
+The second row isolates the numerical error of the fused computation. The weight tolerance against this reference is `3e-5`. For the original FP16 cache, the validator also allows for the perturbation introduced by quantization, using bounds computed from each fixture's actual K/V errors before running attention. The extreme-logit fixture produced the largest weight difference from FP16 at 0.01965. These checks measure single-layer decode attention on synthetic inputs.
+
+### Profiling the decode kernel
+
+The M3 benchmark uses a fixed, prequantized cache per shape and a preallocated output. The FP16 control uses the same work distribution and online softmax. Each specialization is checked against dense PyTorch attention, warmed three times, then timed in seven shuffled rounds. The primary metric below is the median Metal GPU command-buffer interval for one decode. The reports also include all individual samples, single-call wall time and wall time per call with four launches queued. [Benchmark](profile_attention.py) · [Initial block and scale-access sweep](results/attention-profile.json)
+
+The initial sweep compared token tiles of 16, 32 and 64. At batch 4 and context 8,192, increasing the tile from 32 to 64 raised the INT8 per-token scale gather time from 1.203 ms to 13.022 ms. The FP16 control also slowed from 1.095 ms to 9.617 ms. Both paths read complete tiles at this shape. A third path loads one pair of scale vectors per group-aligned tile and broadcasts them across tokens. This path masks surplus lanes when the tile is larger than the quantization group.
+
+A second sweep tested moving each group’s K scale into the query and applying its V scale after the tile’s weighted reduction (`factored`). At batch 4 and context 8,192, this reduced the 16-token broadcast path from 1.259 to 1.201 ms. Gathering scales on a 32-token tile took 1.198 ms. At that tile size, INT8 took 10.6% longer than FP16 despite reducing one layer’s KV storage from 32 MiB to 18 MiB, including scales. These times measure a standalone decode over a reused cache. The storage figures count tensor bytes, and a DRAM traffic measurement requires hardware counters. [Scale placement sweep](results/attention-tuning.json)
+
+| Batch | Context tokens | FP16, 32-token tile | INT8 gather, 32-token tile | INT8 factored, 16-token tile |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 2,048 | 148 µs | 160 µs | 169 µs |
+| 1 | 8,192 | 564 µs | 628 µs | 677 µs |
+| 4 | 2,048 | 276 µs | 296 µs | 299 µs |
+| 4 | 8,192 | 1,083 µs | 1,198 µs | 1,201 µs |
+
+For the FP16 and gather paths at four warps, the generated Metal shader's threadgroup scratch allocation doubled from 16 KiB at tile size 32 to 32 KiB at tile size 64. The 64-token tile also introduced a shared-memory exchange for the token mask. Increasing to eight warps reduced the 64-token gather time from 13.022 ms to 3.634 ms at batch 4 and context 8,192. The four-warp, 32-token gather still finished fastest among the tested INT8 configurations at that shape. The decode API uses those settings by default. Scratch allocation and timings show sensitivity to tile and workgroup size, while the cost of individual instructions remains unmeasured. [Eight-warp sweep](results/attention-tuning-w8.json)
+
+Reproduce the measurements on the M3 with the local Triton environment above.
+
+```bash
+export PYTHONPATH="$PWD/.venv/lib/python3.12/site-packages"
+.venv/triton-check/bin/python validate_attention.py --device mps
+.venv/triton-check/bin/python profile_attention.py --device mps --metal-timestamps \
+  --batches 1 4 --contexts 256 2048 8192 --output results/attention-profile-repeat.json
+.venv/triton-check/bin/python profile_attention.py --device mps --metal-timestamps \
+  --batches 1 4 --contexts 256 2048 8192 --blocks 16 32 --layouts fp16 gather group factored \
+  --output results/attention-tuning-repeat.json
+.venv/triton-check/bin/python validate_attention.py --device mps --warps 8
+.venv/triton-check/bin/python profile_attention.py --device mps --metal-timestamps \
+  --batches 4 --contexts 8192 --blocks 16 32 64 --layouts fp16 gather group factored \
+  --warps 8 --output results/attention-tuning-w8-repeat.json
+```
+
+### Nsight Compute on an NVIDIA GPU
+
+The available Apple M3 exposed only a timestamp counter through Metal's counter-set API. Hardware-level attribution to DRAM bandwidth, compute throughput or stalls remains open. The four layouts also compiled offline to SM80 PTX for a 2,048-token cache with a 32-token tile and four warps. CUDA execution and hardware counter collection require an NVIDIA GPU. The capture command below runs one warmed decode in an NVTX range for each layout. Cache creation, JIT compilation and correctness checks finish before the range begins. [Nsight Compute CLI](https://docs.nvidia.com/nsight-compute/NsightComputeCli/index.html)
+
+```bash
+python validate_attention.py --device cuda
+for layout in fp16 gather group factored; do
+  ncu --nvtx --nvtx-include 'kvqt_decode/' --launch-count 1 --set full --cache-control none \
+    -o "results/attention-${layout}" python profile_attention.py --device cuda --ncu \
+    --batches 4 --contexts 8192 --blocks 32 --layouts "$layout"
+done
+```
+
+Compare achieved DRAM throughput and bytes read in **Memory Workload Analysis** with compute utilization in **GPU Speed of Light Throughput**. If both are low, examine eligible warps and skipped issue slots in **Scheduler Statistics**, then use **Warp State Statistics** to identify stalls. At batch 4 this implementation launches just 48 programs, so limited parallelism is also a plausible explanation to test. [Nsight Compute profiling guide](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html)

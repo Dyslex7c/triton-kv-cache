@@ -1,0 +1,677 @@
+{
+  "passed": true,
+  "timestamp_utc": "2026-11-25T08:13:30.188932+00:00",
+  "device": "mps",
+  "triton_interpreter": false,
+  "seed": 417,
+  "num_warps": 4,
+  "torch_version": "2.14.0",
+  "triton_version": "3.8.0",
+  "reference": "CPU FP64 attention over original FP16 and explicitly dequantized FP32 caches",
+  "weights": "exp(debug logits - debug logsumexp), without renormalization",
+  "cases": [
+    {
+      "case": "three_tokens_by_hand",
+      "query_shape": [
+        1,
+        2,
+        4
+      ],
+      "kv_shape": [
+        1,
+        1,
+        3,
+        4
+      ],
+      "group_size": 1,
+      "quantization_only_max_abs_error": {
+        "logits": 0.0,
+        "logsumexp": 0.0,
+        "weights": 0.0,
+        "output": 0.0
+      },
+      "max_numerical_allowance": {
+        "logits": 2.6000000000000002e-05,
+        "logsumexp": 3.722281789333314e-05,
+        "weights": 3e-05,
+        "output": 0.0016148735523223874
+      },
+      "max_quantization_allowance": {
+        "logits": 0.0,
+        "logsumexp": 0.0,
+        "weights": 0.0,
+        "output": 0.0
+      },
+      "variants": [
+        {
+          "block_t": 16,
+          "scale_layout": "group",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 7.798502998923595e-08,
+            "weights": 5.1878837781238474e-08,
+            "output": 0.0003859527799758844
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 7.798502998923595e-08,
+            "weights": 5.1878837781238474e-08,
+            "output": 0.0003859527799758844
+          },
+          "max_probability_sum_error": 7.798503265377121e-08,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 16,
+          "scale_layout": "factored",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 7.798502998923595e-08,
+            "weights": 5.1878837781238474e-08,
+            "output": 0.0003859527799758844
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 7.798502998923595e-08,
+            "weights": 5.1878837781238474e-08,
+            "output": 0.0003859527799758844
+          },
+          "max_probability_sum_error": 7.798503265377121e-08,
+          "debug_vs_production_output_max_abs_error": 0.0
+        }
+      ]
+    },
+    {
+      "case": "singleton",
+      "query_shape": [
+        1,
+        1,
+        7
+      ],
+      "kv_shape": [
+        1,
+        1,
+        1,
+        7
+      ],
+      "group_size": 64,
+      "quantization_only_max_abs_error": {
+        "logits": 0.0,
+        "logsumexp": 0.0,
+        "weights": 0.0,
+        "output": 0.0
+      },
+      "max_numerical_allowance": {
+        "logits": 2.0211015130682304e-05,
+        "logsumexp": 3.0211015130682303e-05,
+        "weights": 3e-05,
+        "output": 0.0004691696643829346
+      },
+      "max_quantization_allowance": {
+        "logits": 0.0,
+        "logsumexp": 0.0,
+        "weights": 0.0,
+        "output": 0.0
+      },
+      "variants": [
+        {
+          "block_t": 16,
+          "scale_layout": "group",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 1.0276879069959222e-09,
+            "logsumexp": 1.0276879069959222e-09,
+            "weights": 0.0,
+            "output": 0.0
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 1.0276879069959222e-09,
+            "logsumexp": 1.0276879069959222e-09,
+            "weights": 0.0,
+            "output": 0.0
+          },
+          "max_probability_sum_error": 0.0,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 16,
+          "scale_layout": "factored",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 1.0276879069959222e-09,
+            "logsumexp": 1.0276879069959222e-09,
+            "weights": 0.0,
+            "output": 0.0
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 1.0276879069959222e-09,
+            "logsumexp": 1.0276879069959222e-09,
+            "weights": 0.0,
+            "output": 0.0
+          },
+          "max_probability_sum_error": 0.0,
+          "debug_vs_production_output_max_abs_error": 0.0
+        }
+      ]
+    },
+    {
+      "case": "zero_query_uniform_weights",
+      "query_shape": [
+        1,
+        4,
+        9
+      ],
+      "kv_shape": [
+        1,
+        2,
+        35,
+        9
+      ],
+      "group_size": 16,
+      "quantization_only_max_abs_error": {
+        "logits": 0.0,
+        "logsumexp": 0.0,
+        "weights": 0.0,
+        "output": 0.002058501328740775
+      },
+      "max_numerical_allowance": {
+        "logits": 2e-05,
+        "logsumexp": 4.066604418446824e-05,
+        "weights": 3e-05,
+        "output": 0.0003460841154829333
+      },
+      "max_quantization_allowance": {
+        "logits": 0.0,
+        "logsumexp": 0.0,
+        "weights": 0.0,
+        "output": 0.010769069194793701
+      },
+      "variants": [
+        {
+          "block_t": 16,
+          "scale_layout": "group",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 1.4202530218554443e-07,
+            "weights": 4.0578660709389425e-09,
+            "output": 5.920885929039388e-05
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 1.4202530218554443e-07,
+            "weights": 4.0578660709389425e-09,
+            "output": 0.0020150320870535587
+          },
+          "max_probability_sum_error": 1.4202531239959626e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 16,
+          "scale_layout": "factored",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 1.4202530218554443e-07,
+            "weights": 4.0578660709389425e-09,
+            "output": 5.920885929039388e-05
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 1.4202530218554443e-07,
+            "weights": 4.0578660709389425e-09,
+            "output": 0.0020150320870535587
+          },
+          "max_probability_sum_error": 1.4202531239959626e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        }
+      ]
+    },
+    {
+      "case": "all_zero_cache",
+      "query_shape": [
+        2,
+        2,
+        8
+      ],
+      "kv_shape": [
+        2,
+        2,
+        17,
+        8
+      ],
+      "group_size": 32,
+      "quantization_only_max_abs_error": {
+        "logits": 0.0,
+        "logsumexp": 0.0,
+        "weights": 0.0,
+        "output": 0.0
+      },
+      "max_numerical_allowance": {
+        "logits": 2e-05,
+        "logsumexp": 3.849964003216865e-05,
+        "weights": 3e-05,
+        "output": 5.00298023223877e-05
+      },
+      "max_quantization_allowance": {
+        "logits": 0.0,
+        "logsumexp": 0.0,
+        "weights": 0.0,
+        "output": 0.0
+      },
+      "variants": [
+        {
+          "block_t": 16,
+          "scale_layout": "group",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 2.53159609719944e-07,
+            "weights": 1.4891743629896759e-08,
+            "output": 0.0
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 2.53159609719944e-07,
+            "weights": 1.4891743629896759e-08,
+            "output": 0.0
+          },
+          "max_probability_sum_error": 2.531596416943671e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 16,
+          "scale_layout": "factored",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 2.53159609719944e-07,
+            "weights": 1.4891743629896759e-08,
+            "output": 0.0
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 2.53159609719944e-07,
+            "weights": 1.4891743629896759e-08,
+            "output": 0.0
+          },
+          "max_probability_sum_error": 2.531596416943671e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        }
+      ]
+    },
+    {
+      "case": "odd_group_token_channel_tails",
+      "query_shape": [
+        2,
+        6,
+        13
+      ],
+      "kv_shape": [
+        2,
+        3,
+        31,
+        13
+      ],
+      "group_size": 3,
+      "quantization_only_max_abs_error": {
+        "logits": 0.010126496801434293,
+        "logsumexp": 0.0020363511657031097,
+        "weights": 0.001106730175512105,
+        "output": 0.003896809293421899
+      },
+      "max_numerical_allowance": {
+        "logits": 3.071382534043543e-05,
+        "logsumexp": 4.3401186265189226e-05,
+        "weights": 3e-05,
+        "output": 0.0004785744630548312
+      },
+      "max_quantization_allowance": {
+        "logits": 0.01248177381613325,
+        "logsumexp": 0.01248177381613325,
+        "weights": 0.006240886908066625,
+        "output": 0.04593625657050634
+      },
+      "variants": [
+        {
+          "block_t": 16,
+          "scale_layout": "group",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 1.9735003675691587e-07,
+            "logsumexp": 2.4139654275501243e-07,
+            "weights": 6.457653706215538e-08,
+            "output": 0.00022256606995574302
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.010126485013689845,
+            "logsumexp": 0.0020363947912764857,
+            "weights": 0.0011067262640126474,
+            "output": 0.003951598370520393
+          },
+          "max_probability_sum_error": 2.3855451658505444e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 16,
+          "scale_layout": "gather",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 1.9735003675691587e-07,
+            "logsumexp": 2.1132844718607657e-07,
+            "weights": 6.457653706215538e-08,
+            "output": 0.00022256606995574302
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.010126485013689845,
+            "logsumexp": 0.0020363947912764857,
+            "weights": 0.0011067713240457688,
+            "output": 0.003951598370520393
+          },
+          "max_probability_sum_error": 1.8469848028779268e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 16,
+          "scale_layout": "factored",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 2.325157599791794e-07,
+            "logsumexp": 2.4139654275501243e-07,
+            "weights": 6.457653706215538e-08,
+            "output": 0.00022256606995574302
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.01012654461833462,
+            "logsumexp": 0.0020363947912764857,
+            "weights": 0.0011067713240457688,
+            "output": 0.003951598370520393
+          },
+          "max_probability_sum_error": 2.3528622561386214e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        }
+      ]
+    },
+    {
+      "case": "max_shift_across_tiles",
+      "query_shape": [
+        1,
+        2,
+        4
+      ],
+      "kv_shape": [
+        1,
+        2,
+        131,
+        4
+      ],
+      "group_size": 64,
+      "quantization_only_max_abs_error": {
+        "logits": 0.2362213134765625,
+        "logsumexp": 0.23622131347531194,
+        "weights": 0.019645557682664128,
+        "output": 0.030376004700272463
+      },
+      "max_numerical_allowance": {
+        "logits": 0.0005,
+        "logsumexp": 0.00045086023099343226,
+        "weights": 3e-05,
+        "output": 0.0006955711275949803
+      },
+      "max_quantization_allowance": {
+        "logits": 0.2362213134765625,
+        "logsumexp": 0.2362213134765625,
+        "weights": 0.11811065673828125,
+        "output": 0.638651043176651
+      },
+      "variants": [
+        {
+          "block_t": 16,
+          "scale_layout": "group",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 1.4286115970207902e-06,
+            "weights": 7.143063041059605e-07,
+            "output": 0.00045792834173030705
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.2362213134765625,
+            "logsumexp": 0.23621988486371492,
+            "weights": 0.019645933346303157,
+            "output": 0.030261027232396875
+          },
+          "max_probability_sum_error": 1.4286126068796534e-06,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 16,
+          "scale_layout": "factored",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 0.0,
+            "logsumexp": 1.4286115970207902e-06,
+            "weights": 7.143063041059605e-07,
+            "output": 0.00045792834173030705
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.2362213134765625,
+            "logsumexp": 0.23621988486371492,
+            "weights": 0.019645933346303157,
+            "output": 0.030261027232396875
+          },
+          "max_probability_sum_error": 1.4286126068796534e-06,
+          "debug_vs_production_output_max_abs_error": 0.0
+        }
+      ]
+    },
+    {
+      "case": "qwen_head_geometry",
+      "query_shape": [
+        1,
+        12,
+        128
+      ],
+      "kv_shape": [
+        1,
+        2,
+        193,
+        128
+      ],
+      "group_size": 32,
+      "quantization_only_max_abs_error": {
+        "logits": 0.020082752270378812,
+        "logsumexp": 0.001167634989935884,
+        "weights": 0.0011020943573800124,
+        "output": 0.003494326210459142
+      },
+      "max_numerical_allowance": {
+        "logits": 3.169614721350302e-05,
+        "logsumexp": 4.8237201991720814e-05,
+        "weights": 3e-05,
+        "output": 0.00042109561522362575
+      },
+      "max_quantization_allowance": {
+        "logits": 0.05344005435842956,
+        "logsumexp": 0.05344005435842956,
+        "weights": 0.02672002717921478,
+        "output": 0.21319939097461454
+      },
+      "variants": [
+        {
+          "block_t": 16,
+          "scale_layout": "group",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 4.1530401029277186e-07,
+            "logsumexp": 4.881590980332362e-07,
+            "weights": 2.909292765029825e-08,
+            "output": 0.00012092283658193814
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.020082692717247275,
+            "logsumexp": 0.001167697919314925,
+            "weights": 0.0011021184877909318,
+            "output": 0.00360242573172298
+          },
+          "max_probability_sum_error": 4.5812218862906207e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 32,
+          "scale_layout": "group",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 4.1530401029277186e-07,
+            "logsumexp": 4.282323544657629e-07,
+            "weights": 2.909292765029825e-08,
+            "output": 0.00012092283658193814
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.020082692717247275,
+            "logsumexp": 0.001167697919314925,
+            "weights": 0.0011021184877909318,
+            "output": 0.00360242573172298
+          },
+          "max_probability_sum_error": 4.5300359419186975e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 64,
+          "scale_layout": "group",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 4.1530401029277186e-07,
+            "logsumexp": 4.282323544657629e-07,
+            "weights": 2.909292765029825e-08,
+            "output": 0.00012092283658193814
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.020082692717247275,
+            "logsumexp": 0.001167697919314925,
+            "weights": 0.0011021184877909318,
+            "output": 0.00360242573172298
+          },
+          "max_probability_sum_error": 4.5300359419186975e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 16,
+          "scale_layout": "gather",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 4.1530401029277186e-07,
+            "logsumexp": 4.881590980332362e-07,
+            "weights": 2.909292765029825e-08,
+            "output": 0.00012092283658193814
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.020082692717247275,
+            "logsumexp": 0.001167697919314925,
+            "weights": 0.0011021184877909318,
+            "output": 0.00360242573172298
+          },
+          "max_probability_sum_error": 4.5812218862906207e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 32,
+          "scale_layout": "gather",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 4.1530401029277186e-07,
+            "logsumexp": 4.282323544657629e-07,
+            "weights": 2.909292765029825e-08,
+            "output": 0.00012092283658193814
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.020082692717247275,
+            "logsumexp": 0.001167697919314925,
+            "weights": 0.0011021184877909318,
+            "output": 0.00360242573172298
+          },
+          "max_probability_sum_error": 4.5300359419186975e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 64,
+          "scale_layout": "gather",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 4.1530401029277186e-07,
+            "logsumexp": 4.766990233662227e-07,
+            "weights": 4.143514197030296e-08,
+            "output": 0.00012092283658193814
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.020082692717247275,
+            "logsumexp": 0.001167697919314925,
+            "weights": 0.0011021184877909318,
+            "output": 0.00360242573172298
+          },
+          "max_probability_sum_error": 5.062214334383697e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 16,
+          "scale_layout": "factored",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 4.1649579340941045e-07,
+            "logsumexp": 4.282323544657629e-07,
+            "weights": 2.909292765029825e-08,
+            "output": 0.00012092283658193814
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.020082692717247275,
+            "logsumexp": 0.001167697919314925,
+            "weights": 0.0011021184877909318,
+            "output": 0.00360242573172298
+          },
+          "max_probability_sum_error": 4.3708720531832057e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 32,
+          "scale_layout": "factored",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 4.1649579340941045e-07,
+            "logsumexp": 5.986503062160864e-07,
+            "weights": 2.909292765029825e-08,
+            "output": 0.00012092283658193814
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.020082692717247275,
+            "logsumexp": 0.001167697919314925,
+            "weights": 0.0011021184877909318,
+            "output": 0.00360242573172298
+          },
+          "max_probability_sum_error": 6.068551783311449e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        },
+        {
+          "block_t": 64,
+          "scale_layout": "factored",
+          "num_warps": 4,
+          "fused_vs_dequantized_max_abs_error": {
+            "logits": 4.1649579340941045e-07,
+            "logsumexp": 5.986503062160864e-07,
+            "weights": 2.909292765029825e-08,
+            "output": 0.00012092283658193814
+          },
+          "fused_vs_fp16_max_abs_error": {
+            "logits": 0.020082692717247275,
+            "logsumexp": 0.001167697919314925,
+            "weights": 0.0011021184877909318,
+            "output": 0.00360242573172298
+          },
+          "max_probability_sum_error": 6.068551783311449e-07,
+          "debug_vs_production_output_max_abs_error": 0.0
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,12 @@
 __pycache__/
 *.py[cod]
 *$py.class
+*.dylib
+*.so
+*.o
+
+# Profiler reports & traces
+*.ncu-rep
 
 # Virtual environments & dependencies
 .venv/
