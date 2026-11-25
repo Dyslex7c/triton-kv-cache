@@ -7,6 +7,7 @@ import triton
 import triton.language as tl
 
 from triton_runner import launch
+from fp8_cache import _from_e4m3fn, check_scale
 
 
 @triton.jit
@@ -15,7 +16,7 @@ def _decode_kernel(
     H_Q: tl.constexpr, H_KV: tl.constexpr, T: tl.constexpr, D: tl.constexpr,
     G: tl.constexpr, BLOCK_T: tl.constexpr, BLOCK_D: tl.constexpr,
     SM_SCALE: tl.constexpr, INT8: tl.constexpr, GROUP_TILE: tl.constexpr,
-    FACTORED: tl.constexpr, DEBUG: tl.constexpr, WIDE: tl.constexpr,
+    FACTORED: tl.constexpr, DEBUG: tl.constexpr, WIDE: tl.constexpr, FP8: tl.constexpr = False,
 ):
     # Each program owns one query head and streams its KV head in token order.
     row = tl.program_id(0)
@@ -25,6 +26,9 @@ def _decode_kernel(
     d = tl.arange(0, BLOCK_D)
     lanes = tl.arange(0, BLOCK_T)
     q = tl.load(Q + row * D + d, mask=d < D, other=0).to(tl.float32)
+    if FP8:
+        q = q * tl.load(SK)
+        v_scale = tl.load(SV)
     m = tl.full((), -float("inf"), tl.float32)
     total = tl.full((), 0, tl.float32)
     acc = tl.full((BLOCK_D,), 0, tl.float32)
@@ -52,8 +56,14 @@ def _decode_kernel(
 
         offsets = kv_row * (T * D) + tokens[:, None] * D + d[None, :]
         valid = valid_t[:, None] & (d < D)[None, :]
-        keys = tl.load(K + offsets, mask=valid, other=0).to(tl.float32)
-        values = tl.load(V + offsets, mask=valid, other=0).to(tl.float32)
+        key_codes = tl.load(K + offsets, mask=valid, other=0)
+        value_codes = tl.load(V + offsets, mask=valid, other=0)
+        if FP8:
+            keys = _from_e4m3fn(key_codes)
+            values = _from_e4m3fn(value_codes)
+        else:
+            keys = key_codes.to(tl.float32)
+            values = value_codes.to(tl.float32)
         if INT8:
             if GROUP_TILE:
                 # One scale vector applies to every valid token in this tile.
@@ -90,14 +100,17 @@ def _decode_kernel(
         acc = acc * old_factor + contribution
         m = next_m
 
-    tl.store(Out + row * D + d, acc / total, mask=d < D)
+    result = acc / total
+    if FP8:
+        result = result * v_scale
+    tl.store(Out + row * D + d, result, mask=d < D)
     if DEBUG:
         tl.store(LSE + row, m + tl.log(total))
 
 
-def _decode(q, k, v, sk, sv, group_size, block_t, scale_layout, debug, out, num_warps):
-    int8_cache = sk is not None
-    tensors = (q, k, v, sk, sv) if int8_cache else (q, k, v)
+def _decode(q, k, v, sk, sv, group_size, block_t, scale_layout, debug, out, num_warps, fp8=False):
+    int8_cache = sk is not None and not fp8
+    tensors = (q, k, v, sk, sv) if int8_cache or fp8 else (q, k, v)
     if any(not isinstance(t, torch.Tensor) or t.layout != torch.strided for t in tensors):
         raise TypeError("Expected strided PyTorch tensors")
     if q.ndim != 3 or k.ndim != 4 or k.shape != v.shape:
@@ -122,7 +135,7 @@ def _decode(q, k, v, sk, sv, group_size, block_t, scale_layout, debug, out, num_
         raise ValueError("Use MPS, CUDA, or CPU with TRITON_INTERPRET=1")
     if any(not tensor.is_contiguous() for tensor in tensors[1:]):
         raise ValueError("KV cache tensors and scales must be contiguous")
-    dtype = torch.int8 if int8_cache else torch.float16
+    dtype = torch.uint8 if fp8 else (torch.int8 if int8_cache else torch.float16)
     if q.dtype != torch.float16 or k.dtype != dtype or v.dtype != dtype:
         raise TypeError(f"Expected FP16 queries and {dtype} K and V")
     if int8_cache:
@@ -131,6 +144,9 @@ def _decode(q, k, v, sk, sv, group_size, block_t, scale_layout, debug, out, num_
             raise ValueError(f"Expected K and V scales of shape {scale_shape}")
         if sk.dtype != torch.float32 or sv.dtype != torch.float32:
             raise TypeError("K and V scales must have dtype torch.float32")
+    if fp8:
+        check_scale(sk, q.device)
+        check_scale(sv, q.device)
     if out is None:
         out = torch.empty(q.shape, dtype=q.dtype, device=q.device)
     elif (out.shape != q.shape or out.dtype != q.dtype or out.device != q.device
@@ -144,11 +160,11 @@ def _decode(q, k, v, sk, sv, group_size, block_t, scale_layout, debug, out, num_
     if batch:
         launch(
             _decode_kernel, (batch * hq,), q.contiguous(), k, v,
-            sk if int8_cache else k, sv if int8_cache else v, out, logits, lse,
+            sk if sk is not None else k, sv if sv is not None else v, out, logits, lse,
             H_Q=hq, H_KV=hkv, T=t, D=d, G=group_size, BLOCK_T=block_t,
             BLOCK_D=triton.next_power_of_2(d), SM_SCALE=d ** -0.5, INT8=int8_cache,
             GROUP_TILE=int8_cache and scale_layout != "gather",
-            FACTORED=scale_layout == "factored", DEBUG=debug,
+            FACTORED=scale_layout == "factored", DEBUG=debug, FP8=fp8,
             WIDE=max(q.numel(), k.numel(), batch * hq * t) > 2**31 - 1,
             num_warps=num_warps,
         )
@@ -177,3 +193,12 @@ def fused_attention(q, qk, qv, sk, sv, group_size=32, *, block_t=32,
 def fp16_attention(q, k, v, *, block_t=32, out=None, num_warps=4):
     """Use the same online softmax and work distribution with contiguous FP16 K/V."""
     return _decode(q, k, v, None, None, 1, block_t, "gather", False, out, num_warps)
+
+
+def fp8_attention(q, qk, qv, sk, sv, *, block_t=32, out=None, num_warps=4):
+    """Single-token GQA over E4M3FN byte caches with per-layer static K and V scales.
+
+    Supply separate positive finite FP32 scalars sk, sv, as used by encode_fp8.
+    The decoder reads the contiguous uint8 caches directly and returns FP16.
+    """
+    return _decode(q, qk, qv, sk, sv, 1, block_t, "gather", False, out, num_warps, fp8=True)

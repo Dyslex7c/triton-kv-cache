@@ -1,0 +1,54 @@
+{
+  "hardware": "Apple M3",
+  "batch": 4,
+  "context_tokens": 8192,
+  "throughput": "Aggregate one-layer decode rate, batch size divided by median queued wall seconds per launch. Each launch processes one query token per sequence. Rate samples use each trial.",
+  "quality_interval": "Paired article bootstrap of the PPL difference from FP16, 10,000 samples with replacement, percentile 95% interval, seed 42.",
+  "formats": {
+    "fp16": {
+      "kv_bytes_per_layer": 33554432,
+      "gpu_decode_ms": 1.0832082480192184,
+      "gpu_decode_iqr_ms": [
+        1.0826042853295803,
+        1.0849377140402794
+      ],
+      "queued_layer_tokens_per_s": 3528.6116001342048,
+      "perplexity": 13.988328552056252,
+      "delta_perplexity": 0.0,
+      "delta_paired_95pct_interval": [
+        0.0,
+        0.0
+      ]
+    },
+    "fp8": {
+      "kv_bytes_per_layer": 16777224,
+      "gpu_decode_ms": 2.3677917197346687,
+      "gpu_decode_iqr_ms": [
+        2.3631458170711994,
+        2.3701037280261517
+      ],
+      "queued_layer_tokens_per_s": 1654.5163124967685,
+      "perplexity": 17.35760409766651,
+      "delta_perplexity": 3.3692755456102574,
+      "delta_paired_95pct_interval": [
+        2.643809044584041,
+        4.229360984409915
+      ]
+    },
+    "int8": {
+      "kv_bytes_per_layer": 18874368,
+      "gpu_decode_ms": 1.2006666511297226,
+      "gpu_decode_iqr_ms": [
+        1.1998126283288002,
+        1.2010629288852215
+      ],
+      "queued_layer_tokens_per_s": 3205.770386696053,
+      "perplexity": 13.98898236873831,
+      "delta_perplexity": 0.0006538166820568847,
+      "delta_paired_95pct_interval": [
+        -0.01839204868858597,
+        0.0198604015627319
+      ]
+    }
+  }
+}

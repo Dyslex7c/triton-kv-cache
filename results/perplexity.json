@@ -1,0 +1,1134 @@
+{
+  "timestamp_utc": "2026-11-25T12:13:37.393640+00:00",
+  "device": "mps",
+  "python": "3.12.12",
+  "platform": "macOS-15.7.3-arm64-arm-64bit",
+  "versions": {
+    "torch": "2.14.0",
+    "transformers": "5.20.2",
+    "triton": "3.8.0"
+  },
+  "weights_sha256": "60d573380111ed3f661cc6b432e681267d93b248ca7594d4c3d78b84f4c3d629",
+  "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+  "config_sha256": "ef80563542210aedfb53d010c28835dc27637cea1a342dc1be4aea9c9dcd940c",
+  "token_fixture_sha256": "4b7fe525cc1bc195234742af303121e665e20cdb9407f63ac27b1b2505ba9a0b",
+  "dataset": {
+    "name": "Salesforce/wikitext",
+    "config": "wikitext-2-raw-v1",
+    "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+    "parquet_sha256": {
+      "train": "e83889baabc497075506f91975be5fac0d45c5290b6b20582c8cd1e853d0c9f7",
+      "test": "5f1bea067869d04849c0f975a2b29c4ff47d867f484f5010ea5e861eab246d91"
+    },
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "selection": "Shuffle articles per split and draw one uniform 128-token window per eligible article. Join original within-article rows with a newline, tokenize without added special tokens, preserve case and punctuation.",
+    "seeds": {
+      "train": 419,
+      "test": 420
+    },
+    "window_length": 128,
+    "calibration_articles": [
+      {
+        "article_index": 33,
+        "title": "Devin Townsend",
+        "token_start": 810
+      },
+      {
+        "article_index": 93,
+        "title": "Romanian Land Forces",
+        "token_start": 2217
+      },
+      {
+        "article_index": 92,
+        "title": "Zhou Tong ( archer )",
+        "token_start": 7553
+      },
+      {
+        "article_index": 438,
+        "title": "Westminster Assembly",
+        "token_start": 4397
+      },
+      {
+        "article_index": 581,
+        "title": "Winston Tunnel",
+        "token_start": 1121
+      },
+      {
+        "article_index": 84,
+        "title": "Edward Creutz",
+        "token_start": 309
+      },
+      {
+        "article_index": 597,
+        "title": "Banai ( goddess )",
+        "token_start": 1099
+      },
+      {
+        "article_index": 546,
+        "title": "Cell nucleus",
+        "token_start": 2260
+      },
+      {
+        "article_index": 372,
+        "title": "The Actor 's Children",
+        "token_start": 338
+      },
+      {
+        "article_index": 332,
+        "title": "Hurricane Ingrid",
+        "token_start": 1976
+      },
+      {
+        "article_index": 533,
+        "title": "Big Boy ( song )",
+        "token_start": 273
+      },
+      {
+        "article_index": 80,
+        "title": "Ten Commandments in Catholic theology",
+        "token_start": 1202
+      },
+      {
+        "article_index": 580,
+        "title": "Ghost in the Shell : Stand Alone Complex - Solid State Society",
+        "token_start": 109
+      },
+      {
+        "article_index": 339,
+        "title": "Caught Up ( Usher song )",
+        "token_start": 444
+      },
+      {
+        "article_index": 180,
+        "title": "Rosemary 's Baby ( 30 Rock )",
+        "token_start": 693
+      },
+      {
+        "article_index": 561,
+        "title": "Bossy ( Lindsay Lohan song )",
+        "token_start": 230
+      },
+      {
+        "article_index": 379,
+        "title": "Politics of Croatia",
+        "token_start": 1639
+      },
+      {
+        "article_index": 156,
+        "title": "You Only Live Twice ( film )",
+        "token_start": 3870
+      },
+      {
+        "article_index": 507,
+        "title": "Arbeideren ( Hamar )",
+        "token_start": 2023
+      },
+      {
+        "article_index": 262,
+        "title": "Plum cake",
+        "token_start": 1396
+      },
+      {
+        "article_index": 600,
+        "title": "North @-@ Eastern Area Command ( RAAF )",
+        "token_start": 2385
+      },
+      {
+        "article_index": 599,
+        "title": "7 / 2 ) suppresses the superconductivity , which is induced by eliminating this local moment ( J",
+        "token_start": 1487
+      },
+      {
+        "article_index": 477,
+        "title": "Spanish Hill",
+        "token_start": 20
+      },
+      {
+        "article_index": 562,
+        "title": "Biddenden Maids",
+        "token_start": 2926
+      }
+    ],
+    "test_articles": [
+      {
+        "article_index": 26,
+        "title": "Brock Lesnar",
+        "token_start": 12933
+      },
+      {
+        "article_index": 56,
+        "title": "Commonwealth War Graves Commission",
+        "token_start": 4261
+      },
+      {
+        "article_index": 11,
+        "title": "Temnospondyli",
+        "token_start": 3079
+      },
+      {
+        "article_index": 10,
+        "title": "The Portage to San Cristobal of A.H.",
+        "token_start": 1611
+      },
+      {
+        "article_index": 14,
+        "title": "New York State Route 31B",
+        "token_start": 478
+      },
+      {
+        "article_index": 30,
+        "title": "The Snowmen",
+        "token_start": 1684
+      },
+      {
+        "article_index": 52,
+        "title": "Operation USA",
+        "token_start": 1132
+      },
+      {
+        "article_index": 22,
+        "title": "Independiente ( Ricardo Arjona album )",
+        "token_start": 3577
+      },
+      {
+        "article_index": 58,
+        "title": "German Type UB I submarine",
+        "token_start": 3935
+      },
+      {
+        "article_index": 18,
+        "title": "Head VI",
+        "token_start": 1037
+      },
+      {
+        "article_index": 51,
+        "title": "New York State Route 93",
+        "token_start": 189
+      },
+      {
+        "article_index": 13,
+        "title": "Dvorak technique",
+        "token_start": 2570
+      },
+      {
+        "article_index": 4,
+        "title": "Dick Rifenburg",
+        "token_start": 2258
+      },
+      {
+        "article_index": 45,
+        "title": "Chad at the 2008 Summer Olympics",
+        "token_start": 926
+      },
+      {
+        "article_index": 54,
+        "title": "Kirby 's Block Ball",
+        "token_start": 925
+      },
+      {
+        "article_index": 47,
+        "title": "Bintulu",
+        "token_start": 3035
+      },
+      {
+        "article_index": 35,
+        "title": "Brad Stevens",
+        "token_start": 7579
+      },
+      {
+        "article_index": 24,
+        "title": "Oxaziridine",
+        "token_start": 1917
+      },
+      {
+        "article_index": 44,
+        "title": "Come What ( ever ) May",
+        "token_start": 855
+      },
+      {
+        "article_index": 32,
+        "title": "Light Tank Mk VII Tetrarch",
+        "token_start": 31
+      },
+      {
+        "article_index": 2,
+        "title": "Kiss You ( One Direction song )",
+        "token_start": 2724
+      },
+      {
+        "article_index": 19,
+        "title": "Imagism",
+        "token_start": 1784
+      },
+      {
+        "article_index": 12,
+        "title": "Osbert de Bayeux",
+        "token_start": 994
+      },
+      {
+        "article_index": 0,
+        "title": "Robert Boulter",
+        "token_start": 736
+      },
+      {
+        "article_index": 29,
+        "title": "1 henry and capacitance C",
+        "token_start": 129
+      },
+      {
+        "article_index": 37,
+        "title": "American Beauty ( 1999 film )",
+        "token_start": 8638
+      },
+      {
+        "article_index": 3,
+        "title": "Ise @-@ class battleship",
+        "token_start": 4722
+      },
+      {
+        "article_index": 36,
+        "title": "Shackleton ( crater )",
+        "token_start": 1160
+      },
+      {
+        "article_index": 15,
+        "title": "Ben Amos",
+        "token_start": 125
+      },
+      {
+        "article_index": 5,
+        "title": "1933 Treasure Coast hurricane",
+        "token_start": 607
+      },
+      {
+        "article_index": 46,
+        "title": "View of the World from 9th Avenue",
+        "token_start": 1359
+      },
+      {
+        "article_index": 16,
+        "title": "Clayton Kershaw",
+        "token_start": 7240
+      },
+      {
+        "article_index": 55,
+        "title": "Hannah Dodd",
+        "token_start": 849
+      },
+      {
+        "article_index": 9,
+        "title": "Little Gidding ( poem )",
+        "token_start": 974
+      },
+      {
+        "article_index": 38,
+        "title": "Christopher Gore",
+        "token_start": 1647
+      },
+      {
+        "article_index": 40,
+        "title": "Manila",
+        "token_start": 626
+      },
+      {
+        "article_index": 59,
+        "title": "Military history of Gibraltar during World War II",
+        "token_start": 2064
+      },
+      {
+        "article_index": 57,
+        "title": "Tatwine",
+        "token_start": 484
+      },
+      {
+        "article_index": 27,
+        "title": "Constant k filter",
+        "token_start": 441
+      },
+      {
+        "article_index": 21,
+        "title": "2010 Claxton Shield",
+        "token_start": 1360
+      },
+      {
+        "article_index": 34,
+        "title": "Olmec colossal heads",
+        "token_start": 5511
+      },
+      {
+        "article_index": 8,
+        "title": "Ironclad warship",
+        "token_start": 709
+      },
+      {
+        "article_index": 39,
+        "title": "Nero",
+        "token_start": 4351
+      },
+      {
+        "article_index": 49,
+        "title": "Weevils Wobble But They Don 't Go Down",
+        "token_start": 306
+      },
+      {
+        "article_index": 41,
+        "title": "Attalea ( palm )",
+        "token_start": 2548
+      },
+      {
+        "article_index": 31,
+        "title": "No. 20 Squadron RAAF",
+        "token_start": 301
+      },
+      {
+        "article_index": 20,
+        "title": "Operation Eastern Exit",
+        "token_start": 304
+      },
+      {
+        "article_index": 33,
+        "title": "QuackShot",
+        "token_start": 1663
+      }
+    ]
+  },
+  "calibration_ids_sha256": "77a4f0e2324e7e40f36bf3297ffb30065223312fef5bfcc6fbf28bce1ac21cb5",
+  "test_ids_sha256": "d83c2adfd434249844929d294758e2a82373ffa15c618f11d8f76b338a7c7d8e",
+  "window_order_sha256": [
+    "5990ed54be20b92ff41c05a8b346b2638698b99cfcf33977bf347e4d27c162df",
+    "a1be54163eb7b1623bc03346a82b7ed792a8f066567392c16a1029c299ebe7b4",
+    "3f2a13bd53f5166d9527ddf85438656b89c32625f17092a293d1eec1a061562d",
+    "6731a8d257ec0f6aba78244415da7b16fc02fcdcd7196dac97e6cbd74ed20bf8",
+    "2f3782d8be5277354145edc2d6c45944d5c9b848ec11dec6ff681eae43e6b4a6",
+    "e030321d00ae5b7e1278626f283c7951422ced40c0d0876a6ca0a25f7f9af186",
+    "39232117b0d7c0170cd4a7595a056fb325ee96b2cdc60e3f386addecb72bc19f",
+    "8ee9af195e027a614ee3196ce4ac1c01d6c04e97f51c7decf1db0199db3d4e5d",
+    "e8dde7d6be4b1d029347a8e11215706f179304674195dbd9879dbce71ff7f6f5",
+    "1421d01fb252b26d485fd8761d645dee677729eb6ee0755228a22b16be9a3b97",
+    "5806ca243377497d19ba7ec4384f839d919c611ac3425d05e4a1ca9ee2eff688",
+    "9a35cb97e0ac0522120047a4602da3758137e9e074fcacc116549b0c995e8dc4",
+    "888cbadf1bd13d78c8441a2cf099fc5176c94ded594f23b16f926b3c4cc6ed36",
+    "743b6782c91ec5fcd60017fb26806d1e810ed5cfa4ebc30665a5364813946b63",
+    "3b8b257e6d7e0757aa900afa8502005fb2ea266b6b48fa5be8324b75ece5c21b",
+    "65441457fe21cfbc68675378eb8f2b28ebb9d6d66930613d62e036c8b21b5940",
+    "564d5b57819fdc1e5cb00a410ee8b64a6517f22bae4a7c250dc3188db0b0fc95",
+    "d1c8ffcd90b108617d7f3240fde186899d489ba47e2c9ff398bbbc4bad8c84df",
+    "7a2f662e48b98f90fef9185549d0c0a3691545630ca7185ca62e3cbc5d0d08d5",
+    "d2d2902d897fbb497e11e2de8f46e9291bdaeb1181d1305b15bb2cfecf34adb8",
+    "6d82e2a0565e84997b424a4bd7a1bebc01c9bd5ec8745d782d8f6f816ffa4928",
+    "d2f645b2d554c4a6d6c205238949d634d1557e2a2da8e7e719dcad48def99d1a",
+    "7d8157ccd711e02dc53a783d1b270dcf72907e5387906d648ba2d18bec3c127a",
+    "e5ce84d9d2cf62ae1c969fede10eb5b13a018d51ea9b51d4f2ce1c72fbf96081",
+    "2502655ea6494bcaf069cf23d72b69b442919f8a12043bd5475c5900aa085661",
+    "0634e2d092524f0d12fe1e10328d17d4e76048c91dba6c810867e93ca48045ca",
+    "1c384423c631af8a90da1586e757111aae8a3b5eaea59e5dd77a8895f62f980a",
+    "36fcfb327f14fcc7e0fdf67823fc527ebbac49f761f9c3c7954dc797240fec55",
+    "a8fb29ddf1801ccb20f766c55f77f33b6911778d907dadf32604de6086bf0180",
+    "eb3f1f8192ea8f7660c0fcc2aa5da42ccc54096e64a4ce4cd92a0ea68b30243b",
+    "5a182d21039ee0fdf0357e6bba34c5375982f7e8ae5834dfce0ea5dcd76983db",
+    "b63e4694cae2c598ebdc1896ead24eaee3e5daf99226fe791869122dd7ca8d7d",
+    "4fb936b19f4388305cfa718254d3d0fa2f6b4b63c63eef6b5182e908954d574f",
+    "25015d9341259b766959559c426cc773806e2b676096ed8eac63a26ac900945a",
+    "fdfe617d5dae5e9bb0b31d986b8d94345f4c1808624812d640f9424cbc784792",
+    "c2cf284b39d80480e9fd8630bd1451fcae009542c04a93801a27992238491f24",
+    "56c1fff6373fdcf5101added237810715d942b0752a23aea469eabf00e4398c6",
+    "371ab0e22ca0b5664aeacfea89a27a7398cce912b10904b5010b055657fe615b",
+    "87c244654c57d56e06a239b566b8def023467dac5d0af721aa80063e003b989e",
+    "f99aeff5c11c2ff595c57eeaadcd5b01ed845f8e42838920f9a4983415204b7b",
+    "68789d7d71738d3eff76ce0b7cd6a84427594187e648ed552ee5f3f9d08405ee",
+    "dcef0f5e787cc717693c815e0893f3aeba0a097c8edeb21b0273e25a5f808bf0",
+    "8c44c76ca9d7769241b3453c406c6e40b8df028a2e6468401fb6884d4e648afd",
+    "89597f8689dceecf5a62c7e84b2eac8529dcec0ca38c96bbb4a2d35796fdd612",
+    "3a5eaca2a7c2c140776a246e71c15820db00828814290fa7b20bb63451b4858c",
+    "c7e72ba5d290c841808964bebc3538531517b44a202dac99cad09dbad3760030",
+    "8d805127db0c48f8a41433753123f806f01258e86d2ca044ba1f06cced6884b6",
+    "21f50013de3bffc26ba7c0e82ccc888f483f216df16766758eef0ad5649d6c44"
+  ],
+  "calibration": {
+    "method": "Separate absmax / 448 per layer for post-RoPE K and unrotated V, across training windows",
+    "windows": 24,
+    "tokens": 3072,
+    "layer_kv_absmax": [
+      [
+        321.0,
+        4.3828125
+      ],
+      [
+        102.8125,
+        3.404296875
+      ],
+      [
+        22.40625,
+        4.69140625
+      ],
+      [
+        18.046875,
+        5.16015625
+      ],
+      [
+        14.484375,
+        6.54296875
+      ],
+      [
+        10.984375,
+        6.2421875
+      ],
+      [
+        10.9375,
+        6.42578125
+      ],
+      [
+        37.375,
+        6.07421875
+      ],
+      [
+        11.609375,
+        6.00390625
+      ],
+      [
+        15.5625,
+        5.28125
+      ],
+      [
+        16.265625,
+        6.55859375
+      ],
+      [
+        16.890625,
+        5.9140625
+      ],
+      [
+        12.875,
+        6.81640625
+      ],
+      [
+        11.1484375,
+        6.52734375
+      ],
+      [
+        14.6171875,
+        7.0234375
+      ],
+      [
+        56.03125,
+        5.3828125
+      ],
+      [
+        13.6171875,
+        7.20703125
+      ],
+      [
+        13.0625,
+        12.3125
+      ],
+      [
+        16.875,
+        7.4921875
+      ],
+      [
+        16.546875,
+        7.54296875
+      ],
+      [
+        15.78125,
+        7.59765625
+      ],
+      [
+        15.8359375,
+        8.0546875
+      ],
+      [
+        15.53125,
+        7.53515625
+      ],
+      [
+        13.75,
+        11.109375
+      ],
+      [
+        14.546875,
+        19.125
+      ],
+      [
+        16.296875,
+        17.4375
+      ],
+      [
+        11.609375,
+        31.140625
+      ],
+      [
+        13.640625,
+        24.28125
+      ]
+    ],
+    "layer_kv_scales_fp32": [
+      [
+        0.7165178656578064,
+        0.009783064015209675
+      ],
+      [
+        0.2294921875,
+        0.007598876953125
+      ],
+      [
+        0.0500139519572258,
+        0.010471888817846775
+      ],
+      [
+        0.040283203125,
+        0.011518205516040325
+      ],
+      [
+        0.0323311947286129,
+        0.014604841358959675
+      ],
+      [
+        0.0245186947286129,
+        0.013933454640209675
+      ],
+      [
+        0.0244140625,
+        0.01434326171875
+      ],
+      [
+        0.0834263414144516,
+        0.01355852372944355
+      ],
+      [
+        0.02591378428041935,
+        0.013401576317846775
+      ],
+      [
+        0.0347377248108387,
+        0.01178850419819355
+      ],
+      [
+        0.0363071970641613,
+        0.01463971845805645
+      ],
+      [
+        0.0377022884786129,
+        0.013201032765209675
+      ],
+      [
+        0.02873883955180645,
+        0.015215192921459675
+      ],
+      [
+        0.0248849056661129,
+        0.014569963328540325
+      ],
+      [
+        0.0326276496052742,
+        0.01567731611430645
+      ],
+      [
+        0.1250697523355484,
+        0.01201520673930645
+      ],
+      [
+        0.0303955078125,
+        0.01608712412416935
+      ],
+      [
+        0.0291573666036129,
+        0.0274832583963871
+      ],
+      [
+        0.0376674123108387,
+        0.0167236328125
+      ],
+      [
+        0.0369349904358387,
+        0.01683698408305645
+      ],
+      [
+        0.0352260060608387,
+        0.01695905439555645
+      ],
+      [
+        0.0353480763733387,
+        0.01797921396791935
+      ],
+      [
+        0.03466796875,
+        0.01681954599916935
+      ],
+      [
+        0.03069196455180645,
+        0.0247977115213871
+      ],
+      [
+        0.032470703125,
+        0.0426897332072258
+      ],
+      [
+        0.036376953125,
+        0.0389229916036129
+      ],
+      [
+        0.02591378428041935,
+        0.0695103257894516
+      ],
+      [
+        0.03044782392680645,
+        0.05419921875
+      ]
+    ]
+  },
+  "settings": {
+    "prefix_tokens": 64,
+    "scored_tokens_per_window": 64,
+    "windows": 48,
+    "batch_size": 16,
+    "group_size": 32,
+    "layers": 28,
+    "weight_dtype": "float16",
+    "stock_attention": "HF SDPA",
+    "prefill": "stock causal FP16 for the first prefix_tokens - 1 input positions in every mode",
+    "decode": "single-query causal kernels in every layer at every scored position",
+    "int8": "visible incomplete group requantized from its FP16 values on each append",
+    "fp8": "per-layer static-scale, saturated E4M3FN with uint8 storage",
+    "block_t": 32,
+    "num_warps": 4,
+    "int8_scale_layout": "gather"
+  },
+  "stock_fp16_parity": {
+    "passed": true,
+    "limits_nats": {
+      "mean_delta_nll": 0.02,
+      "mean_abs_delta_nll": 0.05,
+      "max_abs_delta_nll": 0.5
+    },
+    "mean_delta_nll": -0.0002144562069924897,
+    "mean_abs_delta_nll": 0.0035965952670788206,
+    "max_abs_delta_nll": 0.03641510009765625
+  },
+  "results": {
+    "stock": {
+      "scored_tokens": 3072,
+      "nll_sum_nats": 8105.280808762327,
+      "mean_nll_nats": 2.638437763268987,
+      "perplexity": 13.99132875763455,
+      "per_window_nll_sum_nats": [
+        111.59363720862893,
+        178.89795975454035,
+        156.3930555749248,
+        184.72562945832033,
+        101.38117542883265,
+        198.19507350452477,
+        179.0093071202282,
+        179.02148189665968,
+        99.69126852502086,
+        154.3014443416032,
+        164.589971278343,
+        164.64814509991265,
+        144.8677647486329,
+        240.00747804739513,
+        200.3195218318142,
+        103.79691659435048,
+        167.6614743755199,
+        167.4714262811467,
+        83.55384418049653,
+        157.27234833687544,
+        182.29384405830933,
+        173.82829527865397,
+        163.9657534682192,
+        169.16344709887926,
+        162.80254433257505,
+        203.0260628219694,
+        170.62497513520066,
+        167.20581115293317,
+        149.35684657929232,
+        121.8710184108786,
+        190.99605990448617,
+        184.628369897604,
+        159.17516185552813,
+        237.2161807459779,
+        149.6335240410408,
+        148.12688665930182,
+        178.91227823757436,
+        180.46646425651852,
+        206.16950245853513,
+        187.96589468570892,
+        186.84669021179434,
+        141.12778007138695,
+        210.34490531822667,
+        239.18386551202275,
+        177.25175126697286,
+        132.24405752464372,
+        160.82790205875062,
+        232.62601213157177
+      ],
+      "per_window_scored_tokens": [
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64
+      ]
+    },
+    "fp16": {
+      "scored_tokens": 3072,
+      "nll_sum_nats": 8104.621999294446,
+      "mean_nll_nats": 2.638223307061994,
+      "perplexity": 13.988328552056252,
+      "per_window_nll_sum_nats": [
+        111.54490656597773,
+        178.85621860955143,
+        156.34016908086778,
+        184.65974962280598,
+        101.3590558404394,
+        198.14665290534322,
+        178.99972600163892,
+        179.07510991390154,
+        99.71458466036711,
+        154.32386701292126,
+        164.61997924269963,
+        164.62496481003473,
+        144.80853655491956,
+        240.02010709885508,
+        200.24134426470846,
+        103.73639764703694,
+        167.70687081164215,
+        167.40897475543898,
+        83.55088266468374,
+        157.2901492100209,
+        182.24145765905268,
+        173.82648790901294,
+        163.9326331068296,
+        169.14659331197618,
+        162.82627017283812,
+        203.0581668941304,
+        170.60931047872873,
+        167.24421630124561,
+        149.28341962810373,
+        121.7888602232415,
+        191.00017164717428,
+        184.57844813307747,
+        159.05162500524602,
+        237.18162006570492,
+        149.62549364252482,
+        148.07712996890768,
+        178.8852576938807,
+        180.40435355791124,
+        206.21533731929958,
+        187.95658711437136,
+        186.86634418612812,
+        141.15208203619113,
+        210.39584514219314,
+        239.2065046657808,
+        177.29990852664923,
+        132.23635481926613,
+        160.88413193280576,
+        232.61914087831974
+      ],
+      "per_window_scored_tokens": [
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64
+      ]
+    },
+    "fp8": {
+      "scored_tokens": 3072,
+      "nll_sum_nats": 8767.582270157818,
+      "mean_nll_nats": 2.8540306869003316,
+      "perplexity": 17.35760409766651,
+      "per_window_nll_sum_nats": [
+        121.08939711656421,
+        187.88891174725723,
+        165.48157263165922,
+        182.58090115519008,
+        121.34896896086866,
+        202.48962048186513,
+        193.49222250422463,
+        211.70270396466367,
+        101.73288111387228,
+        172.67989659961313,
+        179.96649563417304,
+        165.85140128532657,
+        166.30364800116513,
+        258.70015507377684,
+        218.86722838366404,
+        131.97958787786774,
+        171.65313511143904,
+        186.20285539655015,
+        105.69843457336538,
+        169.01201553083956,
+        191.14898473769426,
+        174.2049941914156,
+        178.16114290896803,
+        191.35097987143672,
+        171.35150454193354,
+        216.1209907885641,
+        184.52499959990382,
+        174.28981021046638,
+        159.0260057618725,
+        136.1562355949427,
+        205.45946154836565,
+        197.4496082686819,
+        164.00358138699085,
+        249.03553069476038,
+        161.4768404518254,
+        181.1896548466757,
+        194.374307398135,
+        196.02289960160851,
+        220.92219273746014,
+        183.49536366772372,
+        191.35700074455235,
+        160.6053341042716,
+        226.02551854634658,
+        249.71988033503294,
+        191.63209843065124,
+        166.80317039971123,
+        172.77790730295237,
+        264.17423834092915
+      ],
+      "per_window_scored_tokens": [
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64
+      ]
+    },
+    "int8": {
+      "scored_tokens": 3072,
+      "nll_sum_nats": 8104.765581703301,
+      "mean_nll_nats": 2.6382700461273765,
+      "perplexity": 13.98898236873831,
+      "per_window_nll_sum_nats": [
+        111.96061500563519,
+        178.62864524812903,
+        156.42105771484785,
+        184.79654245334677,
+        101.30690033723658,
+        198.2808498892773,
+        178.95314627187327,
+        179.69767731868342,
+        99.79451296242041,
+        154.25995336286724,
+        164.53441191526872,
+        164.40480659915193,
+        144.8655691302847,
+        239.69324290333316,
+        200.20895669865422,
+        103.35045051173074,
+        167.4889962199377,
+        167.60390163154807,
+        83.54411697018077,
+        157.02960153482854,
+        182.17680608440423,
+        172.98095272906357,
+        164.22964625200257,
+        169.02730578224873,
+        162.74061465170234,
+        202.87318590003997,
+        170.36853883437288,
+        167.35742200177629,
+        149.0040026003262,
+        122.03484477341408,
+        191.3469130890735,
+        184.02131947712041,
+        159.15510045136034,
+        237.1607734421268,
+        149.79876936145592,
+        147.9906604993157,
+        179.35267593786193,
+        180.5360090553295,
+        206.18432180117816,
+        188.17577106994577,
+        187.22294008301105,
+        141.38365704062744,
+        210.23262149235234,
+        239.09701040340587,
+        177.09595574279956,
+        132.39449593244353,
+        160.44497720189975,
+        233.55433533340693
+      ],
+      "per_window_scored_tokens": [
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64
+      ]
+    }
+  }
+}

@@ -10,11 +10,12 @@ import torch
 import triton
 
 
-_POINTER_TYPES = {torch.float16: "*fp16", torch.float32: "*fp32", torch.int8: "*i8"}
+_POINTER_TYPES = {torch.float16: "*fp16", torch.float32: "*fp32",
+                  torch.int8: "*i8", torch.uint8: "*u8"}
 _compiler_lock = threading.Lock()
 
 
-@lru_cache(maxsize=64)
+@lru_cache(maxsize=256)
 def _metal_kernel(kernel, pointer_types, constants, num_warps):
     from triton.backends.compiler import GPUTarget
     from triton.compiler import ASTSource

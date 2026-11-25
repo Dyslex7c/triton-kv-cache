@@ -1,8 +1,49 @@
-# Qwen FP16 KV-cache baseline
+# KV-cache quantization for Qwen decode
 
-This experiment serves Qwen2.5-1.5B-Instruct with vLLM on a 16 GB Apple M3 (for now, we're gonna use GPU too). It uses FP16 model weights and an FP16 KV cache. The source checkpoint is BF16. `prepare_model.py` pins the model revision, checks the source checksum, casts its weights to FP16, and verifies every saved tensor's shape and dtype. [Qwen model card](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct)
+Group-wise INT8 reduced KV storage by **43.75%** on a 16 GB Apple M3. At batch 4 and 8,192 tokens, one layer’s decode took **1.201 ms with INT8** and **1.083 ms with FP16**. On 3,072 held-out WikiText-2 predictions, changing from FP16 to INT8 moved perplexity by **+0.00065**. The experiment uses Qwen2.5-1.5B-Instruct with the same verified FP16 weights for all three cache formats. [Qwen model card](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) · [Weight verification](results/model.json)
 
-## Measured on November 19, 2026
+## Final comparison on November 25, 2026
+
+Memory and speed below are for one standalone attention layer at batch 4 and context 8,192. Perplexity covers the full 28-layer model on identical held-out continuations. The FP8 implementation stores E4M3FN bytes and decodes them in software inside the Triton kernel. The installed vLLM Metal backend rejects native FP8 KV serving. [Three-format comparison](results/cache-comparison.json) · [vLLM FP8 startup log](results/fp8/serving/server.log)
+
+| KV format | Resident KV / layer | GPU decode latency | Aggregate layer tokens/s | Held-out perplexity | Δ vs FP16 (95% paired interval) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| FP16 | 32 MiB | 1.083 ms | 3,529 | 13.98833 | baseline |
+| Calibrated FP8 E4M3FN | 16 MiB + 8 B | 2.368 ms | 1,655 | 17.35760 | +3.36928 [+2.64381, +4.22936] |
+| Group-wise INT8 | 18 MiB | 1.201 ms | 3,206 | 13.98898 | +0.00065 [−0.01839, +0.01986] |
+
+![Standalone throughput across 12 workload shapes and the three-format accuracy comparison](results/cache-comparison.png)
+
+**Decode measurements.** The sweep covers batch sizes 1, 4 and 8 at contexts 128, 512, 2,048 and 8,192. Each format sees the same seeded queries and source cache, a 32-token tile, four warps and a preallocated output. The harness checks each kernel against dense attention, warms it five times and measures 11 interleaved rounds. Latency is the median Metal GPU time for one decode. Throughput is batch size divided by median wall time per queued launch, with six launches per round. Timings cover attention over an already encoded, reused cache. The JSON also includes raw timings, means, sample standard deviations and exact payload and scale bytes. FP16 had the highest queued throughput at all 12 shapes. [Harness](profile_attention.py) · [Sweep measurements](results/decode-comparison.json)
+
+**Memory.** For this model’s two KV heads of dimension 128, FP16 consumes 1,024 bytes per sequence token per layer. FP8 consumes 512 bytes plus two FP32 scales per layer. INT8 consumes 512 bytes of codes per token and two per-channel FP32 scale tensors per 32-token group, averaging 576 bytes per token for full groups. The table counts encoded resident cache tensors. Model weights, allocator overhead, transient workspace and the live FP16 group used during updates are outside this measurement.
+
+**Accuracy.** The evaluation takes one 128-token window from each of 48 WikiText-2 raw test articles. It conditions on 64 tokens and scores the following 64, with no chat template or inserted special token. It aggregates natural-log next-token losses across all 3,072 targets before exponentiating. Every scored query calls its cache kernel at every model layer. Completed INT8 groups are frozen, and the unfinished group uses only visible tokens. FP8 uses independent static max-absolute-value / 448 scales for K and V in each layer, fitted on 24 different training articles. The 95% intervals resample the same 48 articles for each format over 10,000 paired draws. They describe sampling uncertainty for this evaluation protocol. [WikiText dataset](https://huggingface.co/datasets/Salesforce/wikitext) · [Sample selection](prepare_wikitext.py) · [Per-window losses, calibration scales and hashes](results/perplexity.json)
+
+**Reference checks.** Stock Hugging Face Qwen with scaled dot-product attention scored 13.99133 on the same targets. Its mean absolute per-token loss difference from the FP16 Triton path was 0.00360 nats. The initial eager FP16 backend produced nonfinite calibration activations on the M3, so all three runs use the verified SDPA path for their shared causal prefill. Separately, packed FP8 conversion on the M3 matched PyTorch for all 256 decoded byte values and all finite FP16 inputs at two scales. [Perplexity evaluator](evaluate_perplexity.py) · [FP8 validation](results/fp8-validation.json)
+
+On the first two test windows, independent dense CPU attention with PyTorch’s native FP8 conversion also reproduced the direction of the FP8 loss increase. The mean FP8-minus-FP16 difference was +0.1331 nats per token in the reference and +0.1451 in the fused kernels. Changing the suffix of each window left all 64 earlier INT8 target losses exactly unchanged. [Independent reference](validate_perplexity.py) · [Token-level validation](results/perplexity-validation.json)
+
+### Reproduce the final comparison
+
+After preparing the local checkpoint and Triton environments described below, run these commands from the repository root. The dataset preparation step verifies the pinned WikiText parquet hashes and writes the sampled token windows into `.models/wikitext/`. Figure generation uses NumPy and Matplotlib.
+
+```bash
+.venv/bin/python prepare_wikitext.py
+export PYTHONPATH="$PWD/.venv/lib/python3.12/site-packages"
+.venv/triton-check/bin/python validate_fp8.py --device mps
+.venv/triton-check/bin/python profile_attention.py --device mps --metal-timestamps \
+  --batches 1 4 8 --contexts 128 512 2048 8192 --blocks 32 --warps 4 \
+  --layouts fp16 fp8 gather --warmup 5 --repeats 11 --launches 6 \
+  --output results/decode-comparison.json
+.venv/triton-check/bin/python evaluate_perplexity.py --device mps --model .models/qwen-fp16 \
+  --tokens .models/wikitext/windows.json --prefix 64 --score 64 --batch-size 16 \
+  --output results/perplexity.json
+.venv/triton-check/bin/python validate_perplexity.py --output results/perplexity-validation.json
+env -u PYTHONPATH python3 compare_caches.py
+```
+
+## vLLM FP16 serving baseline on November 19, 2026
 
 With four concurrent requests, the HTTP server generated **72.83 ± 0.83 output tokens/s** and averaged **37.30 ± 0.83 ms per output token after the first**. The chat endpoint returned “Paris” for the capital of France. [Serving summary](results/serving-final/summary.json) · [Chat exchange](results/serving-final/chat.json)
 
@@ -19,7 +60,7 @@ Both throughput figures average three trials, each with four warmup requests and
 
 ## FP8 KV cache on the Apple M3
 
-On November 19, 2026, both `vllm bench throughput` and `vllm serve` exited during engine configuration with `--kv-cache-dtype fp8`. vLLM Metal 0.33.0 rejects FP8 for the paged KV cache. The attempted run kept Qwen's FP16 weights and the FP16 benchmark settings. FP8 throughput, maximum resident batch size, and maximum per-request context are **unmeasured**. The engine exited before allocating the cache or processing a request. The configured four sequences and 512 tokens are workload limits. [Throughput log](results/fp8/offline/throughput-1.log) · [Server log](results/fp8/serving/server.log) · [Metal dtype validation](https://github.com/vllm-project/vllm-metal/blob/v0.33.0/vllm_metal/platform.py#L690-L718)
+On November 19, 2026, both `vllm bench throughput` and `vllm serve` exited during engine configuration with `--kv-cache-dtype fp8`. vLLM Metal 0.33.0 rejects FP8 for the paged KV cache. The attempted run kept Qwen's FP16 weights and the FP16 benchmark settings. Native vLLM FP8 throughput, maximum resident batch size, and maximum per-request context are **unmeasured**. The engine exited before allocating the cache or processing a request. The configured four sequences and 512 tokens are workload limits. [Throughput log](results/fp8/offline/throughput-1.log) · [Server log](results/fp8/serving/server.log) · [Metal dtype validation](https://github.com/vllm-project/vllm-metal/blob/v0.33.0/vllm_metal/platform.py#L690-L718)
 
 The same benchmark runners accept FP8 on a backend that supports it:
 

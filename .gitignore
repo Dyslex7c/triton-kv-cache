@@ -23,6 +23,7 @@ triton-check/
 *.pt
 *.pth
 *.onnx
+*.parquet
 
 # Results repeats & temp logs
 results/*-repeat*
