@@ -1,0 +1,1318 @@
+{
+  "started_utc": "2026-12-01T09:40:16.141839+00:00",
+  "command": [
+    "/workspace/kvqt/.venv/triton-check/bin/python",
+    "benchmark_growing.py",
+    "--device",
+    "mps",
+    "--output",
+    "results/growing-benchmark.json"
+  ],
+  "device": "mps",
+  "hardware": "Apple M3",
+  "platform": "macOS-15.7.3-arm64-arm-64bit",
+  "python": "3.12.12",
+  "torch": "2.14.0",
+  "triton": "3.8.0+git4a15f415.nbx1",
+  "seed": 42,
+  "query_heads": 12,
+  "kv_heads": 2,
+  "head_dim": 128,
+  "group_size": 32,
+  "steps": 8,
+  "warmup_per_mode": 2,
+  "repeats": 7,
+  "method": "Fresh prefilled one-layer cache per trajectory. Synchronize after prefill, time consecutive one-token append and decode calls, synchronize after the final decode. Timings include new token encoding, live INT8 group updates, contiguous cache copies, output allocations, Python dispatch and final synchronization. Inputs are synthetic and already on device.",
+  "equivalent_tokens_per_s_definition": "Batch times decoded steps divided by median trajectory wall seconds. Each token contributes one layer's decode.",
+  "storage_definition": "Persistent K/V payload, scales, and FP16 live-group input after each append.",
+  "shapes": [
+    {
+      "batch": 1,
+      "prefill_tokens": 127,
+      "first_visible_tokens": 128,
+      "last_visible_tokens": 135,
+      "int8_groups_closed_at_visible_tokens": [
+        128
+      ],
+      "crosses_int8_group_boundary": true,
+      "fp8_calibration": {
+        "seed": 210,
+        "shape_per_tensor": [
+          1,
+          2,
+          4096,
+          128
+        ],
+        "key": {
+          "scale": 0.011518205516040325,
+          "values_outside_finite_range": 0,
+          "total_values": 34560
+        },
+        "value": {
+          "scale": 0.010768345557153225,
+          "values_outside_finite_range": 0,
+          "total_values": 34560
+        }
+      },
+      "variants": [
+        {
+          "mode": "fp16",
+          "sequence_wall_ms": {
+            "median": 1.193375,
+            "mean": 1.3344287142857143,
+            "sample_sd": 0.4513205806577383,
+            "samples": [
+              1.150792,
+              2.354958,
+              1.193375,
+              1.101167,
+              1.15075,
+              1.195959,
+              1.194
+            ]
+          },
+          "wall_ms_per_step": {
+            "median": 0.149171875,
+            "mean": 0.1668035892857143,
+            "sample_sd": 0.056415072582217285,
+            "samples": [
+              0.143849,
+              0.29436975,
+              0.149171875,
+              0.137645875,
+              0.14384375,
+              0.149494875,
+              0.14925
+            ]
+          },
+          "equivalent_tokens_per_s": 6703.6765476065775,
+          "equivalent_tokens_per_s_samples": [
+            6951.734110073758,
+            3397.088185861489,
+            6703.6765476065775,
+            7265.0197472318005,
+            6951.987834021291,
+            6689.192522486139,
+            6700.167504187605
+          ],
+          "persistent_bytes_after_each_step": [
+            {
+              "payload": 131072,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 131072
+            },
+            {
+              "payload": 132096,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 132096
+            },
+            {
+              "payload": 133120,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 133120
+            },
+            {
+              "payload": 134144,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 134144
+            },
+            {
+              "payload": 135168,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 135168
+            },
+            {
+              "payload": 136192,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 136192
+            },
+            {
+              "payload": 137216,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 137216
+            },
+            {
+              "payload": 138240,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 138240
+            }
+          ],
+          "final_storage_bytes": {
+            "payload": 138240,
+            "scales": 0,
+            "live_fp16_tail": 0,
+            "total": 138240
+          }
+        },
+        {
+          "mode": "fp8",
+          "sequence_wall_ms": {
+            "median": 2.040459,
+            "mean": 2.149654714285714,
+            "sample_sd": 0.391008514181262,
+            "samples": [
+              2.040459,
+              1.947541,
+              1.90275,
+              2.017167,
+              2.066125,
+              2.047208,
+              3.026333
+            ]
+          },
+          "wall_ms_per_step": {
+            "median": 0.255057375,
+            "mean": 0.26870683928571426,
+            "sample_sd": 0.04887606427265775,
+            "samples": [
+              0.255057375,
+              0.243442625,
+              0.23784375,
+              0.252145875,
+              0.258265625,
+              0.255901,
+              0.378291625
+            ]
+          },
+          "equivalent_tokens_per_s": 3920.686472994557,
+          "equivalent_tokens_per_s_samples": [
+            3920.686472994557,
+            4107.744073167138,
+            4204.440940743661,
+            3965.958197809105,
+            3871.982576078408,
+            3907.761204528314,
+            2643.463227609123
+          ],
+          "persistent_bytes_after_each_step": [
+            {
+              "payload": 65536,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 65544
+            },
+            {
+              "payload": 66048,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 66056
+            },
+            {
+              "payload": 66560,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 66568
+            },
+            {
+              "payload": 67072,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 67080
+            },
+            {
+              "payload": 67584,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 67592
+            },
+            {
+              "payload": 68096,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 68104
+            },
+            {
+              "payload": 68608,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 68616
+            },
+            {
+              "payload": 69120,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 69128
+            }
+          ],
+          "final_storage_bytes": {
+            "payload": 69120,
+            "scales": 8,
+            "live_fp16_tail": 0,
+            "total": 69128
+          }
+        },
+        {
+          "mode": "int8",
+          "sequence_wall_ms": {
+            "median": 2.340375,
+            "mean": 2.3894465714285715,
+            "sample_sd": 0.2942482661624688,
+            "samples": [
+              3.027292,
+              2.237459,
+              2.347375,
+              2.245,
+              2.1355,
+              2.393125,
+              2.340375
+            ]
+          },
+          "wall_ms_per_step": {
+            "median": 0.292546875,
+            "mean": 0.29868082142857144,
+            "sample_sd": 0.0367810332703086,
+            "samples": [
+              0.3784115,
+              0.279682375,
+              0.293421875,
+              0.280625,
+              0.2669375,
+              0.299140625,
+              0.292546875
+            ]
+          },
+          "equivalent_tokens_per_s": 3418.25562142819,
+          "equivalent_tokens_per_s_samples": [
+            2642.6258187185113,
+            3575.484511671499,
+            3408.062197135098,
+            3563.4743875278396,
+            3746.1952704284713,
+            3342.9093758161403,
+            3418.25562142819
+          ],
+          "persistent_bytes_after_each_step": [
+            {
+              "payload": 65536,
+              "scales": 8192,
+              "live_fp16_tail": 0,
+              "total": 73728
+            },
+            {
+              "payload": 66048,
+              "scales": 10240,
+              "live_fp16_tail": 1024,
+              "total": 77312
+            },
+            {
+              "payload": 66560,
+              "scales": 10240,
+              "live_fp16_tail": 2048,
+              "total": 78848
+            },
+            {
+              "payload": 67072,
+              "scales": 10240,
+              "live_fp16_tail": 3072,
+              "total": 80384
+            },
+            {
+              "payload": 67584,
+              "scales": 10240,
+              "live_fp16_tail": 4096,
+              "total": 81920
+            },
+            {
+              "payload": 68096,
+              "scales": 10240,
+              "live_fp16_tail": 5120,
+              "total": 83456
+            },
+            {
+              "payload": 68608,
+              "scales": 10240,
+              "live_fp16_tail": 6144,
+              "total": 84992
+            },
+            {
+              "payload": 69120,
+              "scales": 10240,
+              "live_fp16_tail": 7168,
+              "total": 86528
+            }
+          ],
+          "final_storage_bytes": {
+            "payload": 69120,
+            "scales": 10240,
+            "live_fp16_tail": 7168,
+            "total": 86528
+          }
+        }
+      ]
+    },
+    {
+      "batch": 1,
+      "prefill_tokens": 2047,
+      "first_visible_tokens": 2048,
+      "last_visible_tokens": 2055,
+      "int8_groups_closed_at_visible_tokens": [
+        2048
+      ],
+      "crosses_int8_group_boundary": true,
+      "fp8_calibration": {
+        "seed": 210,
+        "shape_per_tensor": [
+          1,
+          2,
+          4096,
+          128
+        ],
+        "key": {
+          "scale": 0.011518205516040325,
+          "values_outside_finite_range": 0,
+          "total_values": 526080
+        },
+        "value": {
+          "scale": 0.010768345557153225,
+          "values_outside_finite_range": 1,
+          "total_values": 526080
+        }
+      },
+      "variants": [
+        {
+          "mode": "fp16",
+          "sequence_wall_ms": {
+            "median": 3.074,
+            "mean": 3.3104287142857145,
+            "sample_sd": 0.7036014452393521,
+            "samples": [
+              4.817166,
+              3.100542,
+              2.66275,
+              3.026042,
+              3.460167,
+              3.032334,
+              3.074
+            ]
+          },
+          "wall_ms_per_step": {
+            "median": 0.38425,
+            "mean": 0.4138035892857143,
+            "sample_sd": 0.08795018065491901,
+            "samples": [
+              0.60214575,
+              0.38756775,
+              0.33284375,
+              0.37825525,
+              0.432520875,
+              0.37904175,
+              0.38425
+            ]
+          },
+          "equivalent_tokens_per_s": 2602.472348731295,
+          "equivalent_tokens_per_s_samples": [
+            1660.7274899806234,
+            2580.194043493041,
+            3004.4127311989487,
+            2643.7174368366336,
+            2312.027136262498,
+            2638.2318042801353,
+            2602.472348731295
+          ],
+          "persistent_bytes_after_each_step": [
+            {
+              "payload": 2097152,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 2097152
+            },
+            {
+              "payload": 2098176,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 2098176
+            },
+            {
+              "payload": 2099200,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 2099200
+            },
+            {
+              "payload": 2100224,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 2100224
+            },
+            {
+              "payload": 2101248,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 2101248
+            },
+            {
+              "payload": 2102272,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 2102272
+            },
+            {
+              "payload": 2103296,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 2103296
+            },
+            {
+              "payload": 2104320,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 2104320
+            }
+          ],
+          "final_storage_bytes": {
+            "payload": 2104320,
+            "scales": 0,
+            "live_fp16_tail": 0,
+            "total": 2104320
+          }
+        },
+        {
+          "mode": "fp8",
+          "sequence_wall_ms": {
+            "median": 6.323458,
+            "mean": 7.575363142857143,
+            "sample_sd": 3.4593350235474176,
+            "samples": [
+              15.350542,
+              6.878209,
+              5.778959,
+              5.677041,
+              6.820458,
+              6.323458,
+              6.198875
+            ]
+          },
+          "wall_ms_per_step": {
+            "median": 0.79043225,
+            "mean": 0.9469203928571429,
+            "sample_sd": 0.4324168779434272,
+            "samples": [
+              1.91881775,
+              0.859776125,
+              0.722369875,
+              0.709630125,
+              0.85255725,
+              0.79043225,
+              0.774859375
+            ]
+          },
+          "equivalent_tokens_per_s": 1265.1305662186735,
+          "equivalent_tokens_per_s_samples": [
+            521.1542367689688,
+            1163.0934738970566,
+            1384.3323685113528,
+            1409.1848200497407,
+            1172.9417584566902,
+            1265.1305662186735,
+            1290.5567542497631
+          ],
+          "persistent_bytes_after_each_step": [
+            {
+              "payload": 1048576,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 1048584
+            },
+            {
+              "payload": 1049088,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 1049096
+            },
+            {
+              "payload": 1049600,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 1049608
+            },
+            {
+              "payload": 1050112,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 1050120
+            },
+            {
+              "payload": 1050624,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 1050632
+            },
+            {
+              "payload": 1051136,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 1051144
+            },
+            {
+              "payload": 1051648,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 1051656
+            },
+            {
+              "payload": 1052160,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 1052168
+            }
+          ],
+          "final_storage_bytes": {
+            "payload": 1052160,
+            "scales": 8,
+            "live_fp16_tail": 0,
+            "total": 1052168
+          }
+        },
+        {
+          "mode": "int8",
+          "sequence_wall_ms": {
+            "median": 5.230417,
+            "mean": 5.1804881428571425,
+            "sample_sd": 0.2883780353964963,
+            "samples": [
+              5.230417,
+              4.823291,
+              5.465,
+              5.463584,
+              4.758208,
+              5.171,
+              5.351917
+            ]
+          },
+          "wall_ms_per_step": {
+            "median": 0.653802125,
+            "mean": 0.6475610178571428,
+            "sample_sd": 0.03604725442456204,
+            "samples": [
+              0.653802125,
+              0.602911375,
+              0.683125,
+              0.682948,
+              0.594776,
+              0.646375,
+              0.668989625
+            ]
+          },
+          "equivalent_tokens_per_s": 1529.5147595306455,
+          "equivalent_tokens_per_s_samples": [
+            1529.5147595306455,
+            1658.6185656225177,
+            1463.860933211345,
+            1464.2403228357064,
+            1681.3052308768345,
+            1547.0895378070004,
+            1494.79149246896
+          ],
+          "persistent_bytes_after_each_step": [
+            {
+              "payload": 1048576,
+              "scales": 131072,
+              "live_fp16_tail": 0,
+              "total": 1179648
+            },
+            {
+              "payload": 1049088,
+              "scales": 133120,
+              "live_fp16_tail": 1024,
+              "total": 1183232
+            },
+            {
+              "payload": 1049600,
+              "scales": 133120,
+              "live_fp16_tail": 2048,
+              "total": 1184768
+            },
+            {
+              "payload": 1050112,
+              "scales": 133120,
+              "live_fp16_tail": 3072,
+              "total": 1186304
+            },
+            {
+              "payload": 1050624,
+              "scales": 133120,
+              "live_fp16_tail": 4096,
+              "total": 1187840
+            },
+            {
+              "payload": 1051136,
+              "scales": 133120,
+              "live_fp16_tail": 5120,
+              "total": 1189376
+            },
+            {
+              "payload": 1051648,
+              "scales": 133120,
+              "live_fp16_tail": 6144,
+              "total": 1190912
+            },
+            {
+              "payload": 1052160,
+              "scales": 133120,
+              "live_fp16_tail": 7168,
+              "total": 1192448
+            }
+          ],
+          "final_storage_bytes": {
+            "payload": 1052160,
+            "scales": 133120,
+            "live_fp16_tail": 7168,
+            "total": 1192448
+          }
+        }
+      ]
+    },
+    {
+      "batch": 4,
+      "prefill_tokens": 127,
+      "first_visible_tokens": 128,
+      "last_visible_tokens": 135,
+      "int8_groups_closed_at_visible_tokens": [
+        128
+      ],
+      "crosses_int8_group_boundary": true,
+      "fp8_calibration": {
+        "seed": 210,
+        "shape_per_tensor": [
+          1,
+          2,
+          4096,
+          128
+        ],
+        "key": {
+          "scale": 0.011518205516040325,
+          "values_outside_finite_range": 0,
+          "total_values": 138240
+        },
+        "value": {
+          "scale": 0.010768345557153225,
+          "values_outside_finite_range": 0,
+          "total_values": 138240
+        }
+      },
+      "variants": [
+        {
+          "mode": "fp16",
+          "sequence_wall_ms": {
+            "median": 1.02125,
+            "mean": 1.1590235714285715,
+            "sample_sd": 0.27768498230600397,
+            "samples": [
+              1.473875,
+              1.018042,
+              1.133833,
+              1.02125,
+              0.972916,
+              0.876458,
+              1.616791
+            ]
+          },
+          "wall_ms_per_step": {
+            "median": 0.12765625,
+            "mean": 0.14487794642857144,
+            "sample_sd": 0.034710622788250496,
+            "samples": [
+              0.184234375,
+              0.12725525,
+              0.141729125,
+              0.12765625,
+              0.1216145,
+              0.10955725,
+              0.202098875
+            ]
+          },
+          "equivalent_tokens_per_s": 31334.149326805385,
+          "equivalent_tokens_per_s_samples": [
+            21711.474853701977,
+            31432.88783763342,
+            28222.851160620652,
+            31334.149326805385,
+            32890.814828823866,
+            36510.59149440133,
+            19792.2922628837
+          ],
+          "persistent_bytes_after_each_step": [
+            {
+              "payload": 524288,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 524288
+            },
+            {
+              "payload": 528384,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 528384
+            },
+            {
+              "payload": 532480,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 532480
+            },
+            {
+              "payload": 536576,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 536576
+            },
+            {
+              "payload": 540672,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 540672
+            },
+            {
+              "payload": 544768,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 544768
+            },
+            {
+              "payload": 548864,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 548864
+            },
+            {
+              "payload": 552960,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 552960
+            }
+          ],
+          "final_storage_bytes": {
+            "payload": 552960,
+            "scales": 0,
+            "live_fp16_tail": 0,
+            "total": 552960
+          }
+        },
+        {
+          "mode": "fp8",
+          "sequence_wall_ms": {
+            "median": 1.546,
+            "mean": 1.6313037142857143,
+            "sample_sd": 0.2604022383331311,
+            "samples": [
+              2.213792,
+              1.547,
+              1.546,
+              1.5905,
+              1.53325,
+              1.447625,
+              1.540959
+            ]
+          },
+          "wall_ms_per_step": {
+            "median": 0.19325,
+            "mean": 0.2039129642857143,
+            "sample_sd": 0.032550279791641386,
+            "samples": [
+              0.276724,
+              0.193375,
+              0.19325,
+              0.1988125,
+              0.19165625,
+              0.180953125,
+              0.192619875
+            ]
+          },
+          "equivalent_tokens_per_s": 20698.576972833118,
+          "equivalent_tokens_per_s_samples": [
+            14454.835865338748,
+            20685.19715578539,
+            20698.576972833118,
+            20119.459289531595,
+            20870.69949453775,
+            22105.172264916673,
+            20766.28904467932
+          ],
+          "persistent_bytes_after_each_step": [
+            {
+              "payload": 262144,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 262152
+            },
+            {
+              "payload": 264192,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 264200
+            },
+            {
+              "payload": 266240,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 266248
+            },
+            {
+              "payload": 268288,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 268296
+            },
+            {
+              "payload": 270336,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 270344
+            },
+            {
+              "payload": 272384,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 272392
+            },
+            {
+              "payload": 274432,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 274440
+            },
+            {
+              "payload": 276480,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 276488
+            }
+          ],
+          "final_storage_bytes": {
+            "payload": 276480,
+            "scales": 8,
+            "live_fp16_tail": 0,
+            "total": 276488
+          }
+        },
+        {
+          "mode": "int8",
+          "sequence_wall_ms": {
+            "median": 2.067792,
+            "mean": 2.2243811428571427,
+            "sample_sd": 0.2860508940570008,
+            "samples": [
+              2.032417,
+              2.05325,
+              2.47875,
+              2.114375,
+              2.056334,
+              2.76775,
+              2.067792
+            ]
+          },
+          "wall_ms_per_step": {
+            "median": 0.258474,
+            "mean": 0.27804764285714284,
+            "sample_sd": 0.0357563617571251,
+            "samples": [
+              0.254052125,
+              0.25665625,
+              0.30984375,
+              0.264296875,
+              0.25704175,
+              0.34596875,
+              0.258474
+            ]
+          },
+          "equivalent_tokens_per_s": 15475.444338695575,
+          "equivalent_tokens_per_s_samples": [
+            15744.800402673269,
+            15585.048094484355,
+            12909.732728189612,
+            15134.49600945906,
+            15561.674319444213,
+            11561.737873724145,
+            15475.444338695575
+          ],
+          "persistent_bytes_after_each_step": [
+            {
+              "payload": 262144,
+              "scales": 32768,
+              "live_fp16_tail": 0,
+              "total": 294912
+            },
+            {
+              "payload": 264192,
+              "scales": 40960,
+              "live_fp16_tail": 4096,
+              "total": 309248
+            },
+            {
+              "payload": 266240,
+              "scales": 40960,
+              "live_fp16_tail": 8192,
+              "total": 315392
+            },
+            {
+              "payload": 268288,
+              "scales": 40960,
+              "live_fp16_tail": 12288,
+              "total": 321536
+            },
+            {
+              "payload": 270336,
+              "scales": 40960,
+              "live_fp16_tail": 16384,
+              "total": 327680
+            },
+            {
+              "payload": 272384,
+              "scales": 40960,
+              "live_fp16_tail": 20480,
+              "total": 333824
+            },
+            {
+              "payload": 274432,
+              "scales": 40960,
+              "live_fp16_tail": 24576,
+              "total": 339968
+            },
+            {
+              "payload": 276480,
+              "scales": 40960,
+              "live_fp16_tail": 28672,
+              "total": 346112
+            }
+          ],
+          "final_storage_bytes": {
+            "payload": 276480,
+            "scales": 40960,
+            "live_fp16_tail": 28672,
+            "total": 346112
+          }
+        }
+      ]
+    },
+    {
+      "batch": 4,
+      "prefill_tokens": 2047,
+      "first_visible_tokens": 2048,
+      "last_visible_tokens": 2055,
+      "int8_groups_closed_at_visible_tokens": [
+        2048
+      ],
+      "crosses_int8_group_boundary": true,
+      "fp8_calibration": {
+        "seed": 210,
+        "shape_per_tensor": [
+          1,
+          2,
+          4096,
+          128
+        ],
+        "key": {
+          "scale": 0.011518205516040325,
+          "values_outside_finite_range": 0,
+          "total_values": 2104320
+        },
+        "value": {
+          "scale": 0.010768345557153225,
+          "values_outside_finite_range": 1,
+          "total_values": 2104320
+        }
+      },
+      "variants": [
+        {
+          "mode": "fp16",
+          "sequence_wall_ms": {
+            "median": 5.317083,
+            "mean": 5.377261857142857,
+            "sample_sd": 0.47439529639687217,
+            "samples": [
+              6.3735,
+              5.352667,
+              5.317083,
+              5.443,
+              5.113083,
+              5.133167,
+              4.908333
+            ]
+          },
+          "wall_ms_per_step": {
+            "median": 0.664635375,
+            "mean": 0.6721577321428571,
+            "sample_sd": 0.05929941204960902,
+            "samples": [
+              0.7966875,
+              0.669083375,
+              0.664635375,
+              0.680375,
+              0.639135375,
+              0.641645875,
+              0.613541625
+            ]
+          },
+          "equivalent_tokens_per_s": 6018.337498210954,
+          "equivalent_tokens_per_s_samples": [
+            5020.789205303208,
+            5978.328186677781,
+            6018.337498210954,
+            5879.110784493846,
+            6258.455026057664,
+            6233.968230529028,
+            6519.525060748731
+          ],
+          "persistent_bytes_after_each_step": [
+            {
+              "payload": 8388608,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 8388608
+            },
+            {
+              "payload": 8392704,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 8392704
+            },
+            {
+              "payload": 8396800,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 8396800
+            },
+            {
+              "payload": 8400896,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 8400896
+            },
+            {
+              "payload": 8404992,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 8404992
+            },
+            {
+              "payload": 8409088,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 8409088
+            },
+            {
+              "payload": 8413184,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 8413184
+            },
+            {
+              "payload": 8417280,
+              "scales": 0,
+              "live_fp16_tail": 0,
+              "total": 8417280
+            }
+          ],
+          "final_storage_bytes": {
+            "payload": 8417280,
+            "scales": 0,
+            "live_fp16_tail": 0,
+            "total": 8417280
+          }
+        },
+        {
+          "mode": "fp8",
+          "sequence_wall_ms": {
+            "median": 8.344417,
+            "mean": 8.428422571428571,
+            "sample_sd": 0.4581495784915146,
+            "samples": [
+              9.167583,
+              8.594166,
+              8.344417,
+              8.74775,
+              7.7435,
+              8.157292,
+              8.24425
+            ]
+          },
+          "wall_ms_per_step": {
+            "median": 1.043052125,
+            "mean": 1.0535528214285714,
+            "sample_sd": 0.057268697311439326,
+            "samples": [
+              1.145947875,
+              1.07427075,
+              1.043052125,
+              1.09346875,
+              0.9679375,
+              1.0196615,
+              1.03053125
+            ]
+          },
+          "equivalent_tokens_per_s": 3834.899430361642,
+          "equivalent_tokens_per_s_samples": [
+            3490.560161822369,
+            3723.456121280413,
+            3834.899430361642,
+            3658.0835071875626,
+            4132.498224317169,
+            3922.870482017807,
+            3881.493161900719
+          ],
+          "persistent_bytes_after_each_step": [
+            {
+              "payload": 4194304,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 4194312
+            },
+            {
+              "payload": 4196352,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 4196360
+            },
+            {
+              "payload": 4198400,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 4198408
+            },
+            {
+              "payload": 4200448,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 4200456
+            },
+            {
+              "payload": 4202496,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 4202504
+            },
+            {
+              "payload": 4204544,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 4204552
+            },
+            {
+              "payload": 4206592,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 4206600
+            },
+            {
+              "payload": 4208640,
+              "scales": 8,
+              "live_fp16_tail": 0,
+              "total": 4208648
+            }
+          ],
+          "final_storage_bytes": {
+            "payload": 4208640,
+            "scales": 8,
+            "live_fp16_tail": 0,
+            "total": 4208648
+          }
+        },
+        {
+          "mode": "int8",
+          "sequence_wall_ms": {
+            "median": 10.19775,
+            "mean": 10.241202428571428,
+            "sample_sd": 0.7278926562176726,
+            "samples": [
+              11.331,
+              10.94475,
+              10.232583,
+              10.19775,
+              10.163625,
+              9.180875,
+              9.637834
+            ]
+          },
+          "wall_ms_per_step": {
+            "median": 1.27471875,
+            "mean": 1.2801503035714286,
+            "sample_sd": 0.09098658202720908,
+            "samples": [
+              1.416375,
+              1.36809375,
+              1.279072875,
+              1.27471875,
+              1.270453125,
+              1.147609375,
+              1.20472925
+            ]
+          },
+          "equivalent_tokens_per_s": 3137.947096173176,
+          "equivalent_tokens_per_s_samples": [
+            2824.1108463507194,
+            2923.7762397496513,
+            3127.265129439947,
+            3137.947096173176,
+            3148.48294776716,
+            3485.506555747682,
+            3320.248097238446
+          ],
+          "persistent_bytes_after_each_step": [
+            {
+              "payload": 4194304,
+              "scales": 524288,
+              "live_fp16_tail": 0,
+              "total": 4718592
+            },
+            {
+              "payload": 4196352,
+              "scales": 532480,
+              "live_fp16_tail": 4096,
+              "total": 4732928
+            },
+            {
+              "payload": 4198400,
+              "scales": 532480,
+              "live_fp16_tail": 8192,
+              "total": 4739072
+            },
+            {
+              "payload": 4200448,
+              "scales": 532480,
+              "live_fp16_tail": 12288,
+              "total": 4745216
+            },
+            {
+              "payload": 4202496,
+              "scales": 532480,
+              "live_fp16_tail": 16384,
+              "total": 4751360
+            },
+            {
+              "payload": 4204544,
+              "scales": 532480,
+              "live_fp16_tail": 20480,
+              "total": 4757504
+            },
+            {
+              "payload": 4206592,
+              "scales": 532480,
+              "live_fp16_tail": 24576,
+              "total": 4763648
+            },
+            {
+              "payload": 4208640,
+              "scales": 532480,
+              "live_fp16_tail": 28672,
+              "total": 4769792
+            }
+          ],
+          "final_storage_bytes": {
+            "payload": 4208640,
+            "scales": 532480,
+            "live_fp16_tail": 28672,
+            "total": 4769792
+          }
+        }
+      ]
+    }
+  ]
+}

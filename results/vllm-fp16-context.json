@@ -1,0 +1,30 @@
+{
+  "timestamp_utc": "2026-12-01T15:01:00.957327+00:00",
+  "vllm": "0.33.0",
+  "platform": "macOS-15.7.3-arm64-arm-64bit",
+  "device": "Apple Silicon (Device(gpu, 0))",
+  "weights_dtype": "float16",
+  "kv_cache_dtype": "auto (float16)",
+  "batch": 1,
+  "model_limit": 32768,
+  "max_model_len_setting": -1,
+  "engine_context_limit": 3776,
+  "kv_cache_memory_bytes_override": null,
+  "memory_utilization_setting": 0.92,
+  "engine_reported_pool_tokens": 3792,
+  "num_blocks_including_null": 237,
+  "block_tokens": 16,
+  "usable_pool_tokens": 3776,
+  "seed": 42,
+  "prompt_tokens": 3774,
+  "output_token_ids": [
+    17858,
+    220
+  ],
+  "completed_request_tokens": 3776,
+  "last_decode_visible_kv_tokens": 3775,
+  "preemptions": 0,
+  "finish_reason": "length",
+  "wall_seconds_including_prefill": 4.968017333187163,
+  "boundary": "engine/model context ceiling"
+}

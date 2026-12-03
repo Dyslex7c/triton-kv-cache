@@ -14,7 +14,12 @@ from urllib.request import Request, urlopen
 def gpu_report():
     import torch
     import triton
-    import vllm
+    from importlib.util import find_spec
+
+    vllm_version = None
+    if find_spec("vllm") is not None:
+        import vllm
+        vllm_version = vllm.__version__
 
     if not torch.cuda.is_available() or torch.version.cuda is None:
         raise RuntimeError("PyTorch requires an available NVIDIA CUDA device.")
@@ -46,7 +51,7 @@ def gpu_report():
         "platform": platform.platform(),
         "torch": str(torch.__version__),
         "triton": triton.__version__,
-        "vllm": vllm.__version__,
+        "vllm": vllm_version,
         "torch_cuda_build": torch.version.cuda,
         "gpu": device.name,
         "compute_capability": [device.major, device.minor],

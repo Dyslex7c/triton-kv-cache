@@ -35,10 +35,10 @@ def _decode_kernel(
 
     if GROUP_TILE:
         # No tile straddles a scale boundary, including a partial final group.
-        subtiles: tl.constexpr = tl.cdiv(G, BLOCK_T)
-        num_tiles: tl.constexpr = (T // G) * subtiles + tl.cdiv(T % G, BLOCK_T)
+        subtiles: tl.constexpr = ((G + BLOCK_T - 1) // BLOCK_T)
+        num_tiles: tl.constexpr = (T // G) * subtiles + ((T % G + BLOCK_T - 1) // BLOCK_T)
     else:
-        num_tiles: tl.constexpr = tl.cdiv(T, BLOCK_T)
+        num_tiles: tl.constexpr = ((T + BLOCK_T - 1) // BLOCK_T)
 
     for tile in range(num_tiles):
         if WIDE:
@@ -67,14 +67,14 @@ def _decode_kernel(
         if INT8:
             if GROUP_TILE:
                 # One scale vector applies to every valid token in this tile.
-                scale_d = (kv_row * tl.cdiv(T, G) + group) * D + d
+                scale_d = (kv_row * ((T + G - 1) // G) + group) * D + d
                 sk_d = tl.load(SK + scale_d, mask=d < D, other=0)
                 sv_d = tl.load(SV + scale_d, mask=d < D, other=0)
                 if not FACTORED:
                     keys = keys * sk_d[None, :]
                     values = values * sv_d[None, :]
             else:
-                scale_base = kv_row * (tl.cdiv(T, G) * D)
+                scale_base = kv_row * (((T + G - 1) // G) * D)
                 scale_td = scale_base + (tokens // G)[:, None] * D + d[None, :]
                 sk = tl.load(SK + scale_td, mask=valid, other=0)
                 sv = tl.load(SV + scale_td, mask=valid, other=0)

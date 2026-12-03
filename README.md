@@ -2,7 +2,40 @@
 
 Group-wise INT8 reduced KV storage by **43.75%** on a 16 GB Apple M3. At batch 4 and 8,192 tokens, one layer’s decode took **1.201 ms with INT8** and **1.083 ms with FP16**. On 3,072 held-out WikiText-2 predictions, changing from FP16 to INT8 moved perplexity by **+0.00065**. The experiment uses Qwen2.5-1.5B-Instruct with the same verified FP16 weights for all three cache formats. [Qwen model card](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) · [Weight verification](results/model.json)
 
-## Final comparison on November 25, 2026
+## Standalone MVP verification on December 1, 2026
+
+The hypothesis was that an eight-bit cache could fit longer contexts while preserving next-token quality. The standalone decoder now prefills a cache, appends each newly computed K/V pair, and runs fused attention for each generated token. The INT8 path keeps the FP16 values of only the unfinished 32-token group. An append recomputes that group's scales, copies the packed prefix into contiguous storage, and leaves completed groups' codes and scales intact. The implementation pays for that copy on each append. On the M3, 45 successive prefix checks passed across three formats, including independent comparisons of stored codes, scales, FP16 tail storage and attention outputs. [Growing cache](growing_cache.py) · [Validation results](results/growing-cache-validation.json)
+
+### Decode with a growing cache
+
+The table reports median wall time per one-layer **append plus attention** over eight consecutive steps. Every trajectory crosses a 32-token group boundary. Inputs are already on the GPU. Each timing includes quantization, cache copies, output allocation, dispatch and final synchronization. Prefill is outside the timing. Each shape has two warmup trajectories per format and seven interleaved trials. [Benchmark](benchmark_growing.py) · [Raw timings, throughput and bytes at every step](results/growing-benchmark.json)
+
+| Batch | Visible context at first → last step | FP16 ms/step | Software FP8 ms/step | INT8 ms/step |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 128 → 135 | 0.149 | 0.255 | 0.293 |
+| 1 | 2,048 → 2,055 | 0.384 | 0.790 | 0.654 |
+| 4 | 128 → 135 | 0.128 | 0.193 | 0.258 |
+| 4 | 2,048 → 2,055 | 0.665 | 1.043 | 1.275 |
+
+With four sequences starting at 2,048 visible tokens, those timings correspond to 6,018 layer tokens/s for FP16, 3,835 for software FP8 and 3,138 for INT8. The November sweep below isolates attention on a resident cache to show how much of the work is in the kernel itself.
+
+### Capacity and generated text
+
+Under a **2 GiB PyTorch MPS allocator ceiling**, each trial allocated 28 independent layer caches in a fresh process, appended a token and checked a full-context attention output at every layer. These limits describe this standalone workload, including temporary inputs and contiguous copies. Model weights and other transformer operations are outside the capacity probe. The batch search has single-sequence resolution. The context search has 512-token resolution. Every reported failing neighbor raised an actual allocator OOM. [Capacity probe](measure_cache_capacity.py) · [Per-shape outcomes and allocator messages](results/standalone-capacity.json)
+
+| Cache | Largest passing batch at 8,192 tokens | First failing batch | Largest passing context at batch 4 | Next tested context, OOM |
+| --- | ---: | ---: | ---: | ---: |
+| FP16 | 4 | 5 | 8,704 | 9,216 |
+| Software FP8 | 8 | 9 | 17,920 | 18,432 |
+| Group-wise INT8 | 7 | 8 | 15,872 | 16,384 |
+
+In a separate native **vLLM FP16** run, automatic cache sizing selected a batch-one request limit of **3,776 tokens** under the Mac's memory pressure at startup. The engine completed a 3,774-token prompt and two generated tokens with zero preemptions. Qwen's configured model limit is 32,768. Available memory can change the engine-selected ceiling between runs. [Native context probe](measure_vllm_context.py) · [Completed request](results/vllm-fp16-context.json)
+
+Greedy generation exercised the growing cache in all 28 model layers on three identical prompts per format. All three answered “Paris” and calculated two cups of flour. FP16 and INT8 also produced the same umbrella reminder. FP8 repeated “to” in that sentence. The standalone FP16 path agreed with stock Qwen on all ten next-token choices checked. [Generation harness](generate_comparison.py) · [Prompts, generated token IDs and complete responses](results/generation-comparison.json)
+
+**Résumé bullet.** Built and validated Triton kernels for group-wise INT8 KV-cache quantization and fused decode attention on Qwen2.5-1.5B, reducing encoded KV storage by 43.75% with a +0.00065 perplexity change on 3,072 held-out WikiText-2 tokens.
+
+## Resident-cache comparison on November 25, 2026
 
 Memory and speed below are for one standalone attention layer at batch 4 and context 8,192. Perplexity covers the full 28-layer model on identical held-out continuations. The FP8 implementation stores E4M3FN bytes and decodes them in software inside the Triton kernel. The installed vLLM Metal backend rejects native FP8 KV serving. [Three-format comparison](results/cache-comparison.json) · [vLLM FP8 startup log](results/fp8/serving/server.log)
 
@@ -43,6 +76,16 @@ export PYTHONPATH="$PWD/.venv/lib/python3.12/site-packages"
 env -u PYTHONPATH python3 compare_caches.py
 ```
 
+Reproduce the growing-cache checks after setting the same `PYTHONPATH`.
+
+```bash
+.venv/triton-check/bin/python validate_growing_cache.py --device mps --output results/growing-validation-repeat.json
+.venv/triton-check/bin/python benchmark_growing.py --device mps --output results/growing-benchmark-repeat.json
+.venv/triton-check/bin/python generate_comparison.py --device mps --output results/generation-comparison-repeat.json
+.venv/triton-check/bin/python measure_cache_capacity.py --limit-mib 2048 --output results/standalone-capacity-repeat.json
+env -u PYTHONPATH .venv/bin/python measure_vllm_context.py --output results/vllm-fp16-context-repeat.json
+```
+
 ## vLLM FP16 serving baseline on November 19, 2026
 
 With four concurrent requests, the HTTP server generated **72.83 ± 0.83 output tokens/s** and averaged **37.30 ± 0.83 ms per output token after the first**. The chat endpoint returned “Paris” for the capital of France. [Serving summary](results/serving-final/summary.json) · [Chat exchange](results/serving-final/chat.json)
@@ -62,14 +105,14 @@ Both throughput figures average three trials, each with four warmup requests and
 
 On November 19, 2026, both `vllm bench throughput` and `vllm serve` exited during engine configuration with `--kv-cache-dtype fp8`. vLLM Metal 0.33.0 rejects FP8 for the paged KV cache. The attempted run kept Qwen's FP16 weights and the FP16 benchmark settings. Native vLLM FP8 throughput, maximum resident batch size, and maximum per-request context are **unmeasured**. The engine exited before allocating the cache or processing a request. The configured four sequences and 512 tokens are workload limits. [Throughput log](results/fp8/offline/throughput-1.log) · [Server log](results/fp8/serving/server.log) · [Metal dtype validation](https://github.com/vllm-project/vllm-metal/blob/v0.33.0/vllm_metal/platform.py#L690-L718)
 
-The same benchmark runners accept FP8 on a backend that supports it:
+On a supported native backend, supply the same FP16 weights with calibrated KV scales in a checkpoint recognized by that vLLM installation. The plain local Qwen checkpoint has no such scales. The separate training-scale JSON feeds the standalone FP8 implementation. The commands below assume the path to a calibrated native checkpoint is set in the environment.
 
 ```bash
-python benchmark.py --model .models/qwen-fp16 --output-dir results/fp8/offline-repeat --kv-cache-dtype fp8
-bash run_serving.sh .models/qwen-fp16 results/fp8/serving-repeat fp8
+python benchmark.py --model "${CALIBRATED_FP16_MODEL:?set the calibrated checkpoint path}" --output-dir results/fp8/offline-repeat --kv-cache-dtype fp8
+bash run_serving.sh "$CALIBRATED_FP16_MODEL" results/fp8/serving-repeat fp8
 ```
 
-These commands reproduce the fixed workload. Measuring capacity requires a separate run with the artificial 96 MiB cache cap lifted, context length held fixed while varying resident batch size, and batch size held fixed while varying context length. Record cache preemption, model limits, and allocator OOMs separately. For a hardware-matched comparison, measure FP16 and FP8 on the same device.
+These commands use the fixed workload. The serving runner also accepts `KV_CACHE_MEMORY_BYTES=auto` for engine-selected sizing, `MAX_MODEL_LEN` and `MAX_NUM_SEQS` for scheduler limits, and `INPUT_LEN`, `OUTPUT_LEN`, `NUM_PROMPTS` and `BENCH_CONCURRENCY` for the request workload. It records Prometheus snapshots before and after the benchmark so preemptions can be distinguished from successful resident execution. A hardware-matched native FP16/FP8 comparison and Nsight Compute stall counters remain pending on a supported NVIDIA device.
 
 ## Reproduce the local run
 

@@ -31,6 +31,8 @@ results/**/*-repeat*
 *-repeat*
 *.tmp
 tmp/
+*.tar.gz
+*.zip
 
 # macOS system files
 .DS_Store

@@ -1,0 +1,91 @@
+{
+  "passed": true,
+  "device": "mps",
+  "interpreter": false,
+  "batch": 2,
+  "kv_heads": 2,
+  "query_heads": 4,
+  "head_dim": 7,
+  "tokens": 10,
+  "group_size": 4,
+  "cases": [
+    {
+      "mode": "fp16",
+      "prefill_tokens": 0,
+      "prefixes_checked": 10,
+      "max_abs_output_error": 0.0009050771821170756,
+      "max_live_tail_bytes": 0,
+      "final_storage_bytes": {
+        "payload": 1120,
+        "scales": 0,
+        "live_fp16_tail": 0,
+        "total": 1120
+      }
+    },
+    {
+      "mode": "fp16",
+      "prefill_tokens": 6,
+      "prefixes_checked": 5,
+      "max_abs_output_error": 0.0009050771821170756,
+      "max_live_tail_bytes": 0,
+      "final_storage_bytes": {
+        "payload": 1120,
+        "scales": 0,
+        "live_fp16_tail": 0,
+        "total": 1120
+      }
+    },
+    {
+      "mode": "fp8",
+      "prefill_tokens": 0,
+      "prefixes_checked": 10,
+      "max_abs_output_error": 0.0009711898340896141,
+      "max_live_tail_bytes": 0,
+      "final_storage_bytes": {
+        "payload": 560,
+        "scales": 8,
+        "live_fp16_tail": 0,
+        "total": 568
+      }
+    },
+    {
+      "mode": "fp8",
+      "prefill_tokens": 6,
+      "prefixes_checked": 5,
+      "max_abs_output_error": 0.0005515156254367604,
+      "max_live_tail_bytes": 0,
+      "final_storage_bytes": {
+        "payload": 560,
+        "scales": 8,
+        "live_fp16_tail": 0,
+        "total": 568
+      }
+    },
+    {
+      "mode": "int8",
+      "prefill_tokens": 0,
+      "prefixes_checked": 10,
+      "max_abs_output_error": 0.0009190232045379609,
+      "max_live_tail_bytes": 336,
+      "final_storage_bytes": {
+        "payload": 560,
+        "scales": 672,
+        "live_fp16_tail": 224,
+        "total": 1456
+      }
+    },
+    {
+      "mode": "int8",
+      "prefill_tokens": 6,
+      "prefixes_checked": 5,
+      "max_abs_output_error": 0.0009190232045379609,
+      "max_live_tail_bytes": 336,
+      "final_storage_bytes": {
+        "payload": 560,
+        "scales": 672,
+        "live_fp16_tail": 224,
+        "total": 1456
+      }
+    }
+  ]
+}

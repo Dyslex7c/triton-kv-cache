@@ -18,6 +18,21 @@ out=$(cd "$2" && pwd)
 here=$(cd "$(dirname "$0")" && pwd)
 name=Qwen/Qwen2.5-1.5B-Instruct
 port=${PORT:-8765}
+input_len=${INPUT_LEN:-128}
+output_len=${OUTPUT_LEN:-32}
+max_model_len=${MAX_MODEL_LEN:-512}
+max_seqs=${MAX_NUM_SEQS:-4}
+max_batched=${MAX_NUM_BATCHED_TOKENS:-512}
+concurrency=${BENCH_CONCURRENCY:-$max_seqs}
+prompts=${NUM_PROMPTS:-8}
+cache_bytes=${KV_CACHE_MEMORY_BYTES:-100663296}  # "auto" lets vLLM size its pool.
+for n in "$input_len" "$output_len" "$max_model_len" "$max_seqs" "$max_batched" "$concurrency" "$prompts"; do
+  [[ $n =~ ^[1-9][0-9]*$ ]] || { echo "Expected positive integer workload settings" >&2; exit 2; }
+done
+if (( input_len + output_len > max_model_len || concurrency > max_seqs || max_batched < max_seqs )); then
+  echo "Requested workload exceeds the engine's context, sequence or scheduling-token limit" >&2
+  exit 2
+fi
 url="http://127.0.0.1:$port"
 export HF_HUB_OFFLINE=1 VLLM_NO_USAGE_STATS=1
 if curl -s --max-time 1 "$url/" >/dev/null; then
@@ -27,8 +42,16 @@ fi
 
 server=(vllm serve "$model" --served-model-name "$name" --host 127.0.0.1
   --port "$port" --dtype half --kv-cache-dtype "$cache_dtype" --no-enable-prefix-caching
-  --max-model-len 512 --max-num-seqs 4 --max-num-batched-tokens 512
-  --kv-cache-memory-bytes 100663296 --seed 42)
+  --max-model-len "$max_model_len" --max-num-seqs "$max_seqs" --max-num-batched-tokens "$max_batched"
+  --seed 42)
+if [[ $cache_bytes != auto ]]; then
+  [[ $cache_bytes =~ ^[1-9][0-9]*$ ]] || { echo "KV_CACHE_MEMORY_BYTES requires bytes or auto" >&2; exit 2; }
+  server+=(--kv-cache-memory-bytes "$cache_bytes")
+fi
+if [[ -n ${GPU_MEMORY_UTILIZATION:-} ]]; then
+  [[ $cache_bytes == auto ]] || { echo "Use KV_CACHE_MEMORY_BYTES=auto with GPU_MEMORY_UTILIZATION" >&2; exit 2; }
+  server+=(--gpu-memory-utilization "$GPU_MEMORY_UTILIZATION")
+fi
 printf '%q ' "${server[@]}" > "$out/server-command.txt"
 printf '\n' >> "$out/server-command.txt"
 "${server[@]}" > "$out/server.log" 2>&1 &
@@ -58,25 +81,28 @@ if [[ $ready -ne 1 ]]; then
 fi
 python "$here/smoke.py" serve --model "$name" --base-url "$url" --output "$out/chat.json"
 vllm bench serve --help > "$out/bench-serve-help.txt"
+curl -fsS "$url/metrics" > "$out/metrics-before.prom"
 for i in 1 2 3; do
   bench=(vllm bench serve --backend openai --base-url "$url" --model "$name"
-    --tokenizer "$model" --dataset-name random --seed 42 --random-input-len 128
-    --random-output-len 32 --ignore-eos --num-warmups 4 --num-prompts 8
-    --max-concurrency 4 --temperature 0 --percentile-metrics ttft,tpot,e2el
+    --tokenizer "$model" --dataset-name random --seed 42 --random-input-len "$input_len"
+    --random-output-len "$output_len" --ignore-eos --num-warmups 4 --num-prompts "$prompts"
+    --max-concurrency "$concurrency" --temperature 0 --percentile-metrics ttft,tpot,e2el
     --save-result --save-detailed --result-dir "$out" --result-filename "online-$i.json")
   printf '%q ' "${bench[@]}" > "$out/command-$i.txt"
   "${bench[@]}" 2>&1 | tee "$out/online-$i.log"
 done
-python - "$out" <<'PY'
+curl -fsS "$url/metrics" > "$out/metrics-after.prom"
+python - "$out" "$prompts" "$output_len" <<'PY'
 import json
 import statistics
 import sys
 from pathlib import Path
 
 out = Path(sys.argv[1])
+prompts, output_len = map(int, sys.argv[2:])
 runs = [json.loads((out / f"online-{i}.json").read_text()) for i in range(1, 4)]
 for run in runs:
-    if run["failed"] or run["completed"] != 8 or run["total_output_tokens"] != 256:
+    if run["failed"] or run["completed"] != prompts or run["total_output_tokens"] != prompts * output_len:
         raise SystemExit("Incomplete serving benchmark. Inspect the raw results.")
 summary = {}
 for metric in ("output_throughput", "total_token_throughput", "mean_ttft_ms",
