@@ -1,4 +1,6 @@
 """Probe one native vLLM resident batch at a fixed total request length."""
+from run_events import emit
+
 import argparse
 import json
 import random
@@ -13,6 +15,7 @@ model = ".models/qwen-fp16"
 limit = json.load(open(model + "/config.json"))["max_position_embeddings"]
 if args.context > limit:
     parser.error(f"Checkpoint context limit is {limit}")
+emit("phase", "Allocating native KV cache", context=args.context, dtype=args.dtype)
 llm = LLM(model=model, dtype="half", kv_cache_dtype=args.dtype,
           max_model_len=args.context, max_num_seqs=256, max_num_batched_tokens=2048,
           gpu_memory_utilization=0.9, enable_prefix_caching=False,
@@ -26,6 +29,7 @@ if batch < 1:
 rng = random.Random(42)
 requests = [{"prompt_token_ids": rng.choices(range(1000, 20000), k=args.context-2)}
             for _ in range(batch)]
+emit("phase", "Exercising resident capacity", batch=batch, context=args.context)
 result = llm.generate(requests, SamplingParams(temperature=0, max_tokens=2, ignore_eos=True))
 if len(result) != batch or any(len(r.outputs[0].token_ids) != 2 for r in result):
     raise RuntimeError("Incomplete workload")

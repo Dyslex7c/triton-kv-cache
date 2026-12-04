@@ -1,5 +1,7 @@
 """Verify byte-exact E4M3FN encoding and standalone decode attention."""
 
+from run_events import emit
+
 import argparse
 import json
 from datetime import datetime, timezone
@@ -36,6 +38,7 @@ def validate(device):
     generator = torch.Generator().manual_seed(813)
     cases = []
     for tokens, dim in ((1, 7), (99, 128)):
+        emit("phase", "Checking FP8 cache", tokens=tokens, width=dim)
         q = torch.randn(2, 6, dim, generator=generator).half()
         k = torch.randn(2, 2, tokens, dim, generator=generator).half()
         v = torch.randn(k.shape, generator=generator).half()

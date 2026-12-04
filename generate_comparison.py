@@ -1,5 +1,7 @@
 """Greedy Qwen chat generation with per-layer growing FP16, FP8 and INT8 caches."""
 
+from run_events import emit
+
 import argparse
 import json
 import math
@@ -23,6 +25,13 @@ PROMPTS = (
     "A recipe uses 3 cups of flour for 12 muffins. How many cups are needed for 8 muffins? Answer in one short sentence.",
     "Write a friendly one-sentence reminder to bring an umbrella tomorrow.",
 )
+
+
+class LiveStreamer(TextStreamer):
+    def on_finalized_text(self, text, stream_end=False):
+        super().on_finalized_text(text, stream_end)
+        if text:
+            emit("text", "Generated text", text=text)
 
 
 class IncrementalAttention:
@@ -73,6 +82,7 @@ def prefill_caches(model, prompt_ids, mode, scales):
 
 def generate(model, tokenizer, prompt_ids, mode, scales, max_tokens, stop_ids, stream=False):
     device = prompt_ids.device
+    emit("phase", "Prefilling layer caches", mode=mode, prompt_tokens=prompt_ids.shape[1])
     caches = prefill_caches(model, prompt_ids, mode, scales)
     next_input = prompt_ids[:, -1:]
     hook = IncrementalAttention(caches, position=prompt_ids.shape[1] - 1)
@@ -80,7 +90,8 @@ def generate(model, tokenizer, prompt_ids, mode, scales, max_tokens, stop_ids, s
     ALL_ATTENTION_FUNCTIONS[name] = hook
     previous = model.config._attn_implementation
     token_ids, first_steps = [], []
-    streamer = TextStreamer(tokenizer, skip_special_tokens=True) if stream else None
+    streamer = LiveStreamer(tokenizer, skip_special_tokens=True) if stream else None
+    emit("phase", "Decoding tokens", mode=mode, max_tokens=max_tokens)
     decode_start = None
     try:
         model.config._attn_implementation = name
@@ -96,7 +107,10 @@ def generate(model, tokenizer, prompt_ids, mode, scales, max_tokens, stop_ids, s
                 now = time.perf_counter()  # top_token has synchronized the logits to CPU.
                 if decode_start is None:
                     decode_start = now
+                interval_ms = (now - decode_end) * 1000 if step else None
                 decode_end = now
+                emit("token", "Token selected", index=step + 1, token_id=token,
+                     visible=hook.position + 1, layers=len(hook.layers), interval_ms=interval_ms)
                 streamer.put(torch.tensor([token]))
             if step < 4 and mode == "fp16":
                 first_steps.append({"token_id": token, "logprob": logprob, "top_two_margin": margin})
@@ -155,12 +169,14 @@ def first_difference(left, right):
 
 @torch.inference_mode()
 def run(args):
+    emit("phase", "Verifying checkpoint and calibration")
     reference = json.loads(args.calibration.read_text())
     model_sha = file_digest(args.model / "model.safetensors")
     tokenizer_sha = file_digest(args.model / "tokenizer.json")
     if model_sha != reference["weights_sha256"] or tokenizer_sha != reference["tokenizer_sha256"]:
         raise ValueError("The model or tokenizer differs from the calibration run")
     tokenizer = AutoTokenizer.from_pretrained(args.model, local_files_only=True)
+    emit("phase", "Loading model weights", device=args.device)
     model = AutoModelForCausalLM.from_pretrained(
         args.model, local_files_only=True, dtype=torch.float16, attn_implementation="sdpa",
     ).eval().to(args.device)
@@ -177,12 +193,14 @@ def run(args):
     stop_ids = [eos] if isinstance(eos, int) else list(eos)
     if args.demo:
         prompt = args.prompt
-        print(f"Qwen2.5-1.5B-Instruct  |  {args.device.upper()}  |  group-wise INT8 KV  |  batch 1")
+        mode = getattr(args, "cache_format", "int8")
+        label = {"fp16": "FP16", "fp8": "software FP8", "int8": "group-wise INT8"}[mode]
+        print(f"Qwen2.5-1.5B-Instruct  |  {args.device.upper()}  |  {label} KV  |  batch 1")
         print(f"Prompt: {prompt}\n", flush=True)
         template = tokenizer.apply_chat_template([{"role": "user", "content": prompt}],
                                                  tokenize=False, add_generation_prompt=True)
         ids = tokenizer(template, add_special_tokens=False, return_tensors="pt").input_ids.to(args.device)
-        generate(model, tokenizer, ids, "int8", scales, args.max_new_tokens, stop_ids, stream=True)
+        generate(model, tokenizer, ids, mode, scales, args.max_new_tokens, stop_ids, stream=True)
         return
     cases = []
     for prompt in PROMPTS:
@@ -233,7 +251,9 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, default=Path("results/generation-comparison.json"))
     parser.add_argument("--device", choices=("mps", "cuda", "cpu"), default="mps")
     parser.add_argument("--max-new-tokens", type=int, default=32)
-    parser.add_argument("--demo", action="store_true", help="Stream a single INT8 completion with its decode rate")
+    parser.add_argument("--demo", action="store_true", help="Stream a single completion with its decode rate")
+    parser.add_argument("--cache-format", choices=("fp16", "fp8", "int8"), default="int8",
+                        help="KV format for a single demo completion")
     parser.add_argument("--prompt", default="Explain how a language model uses its KV cache in two sentences.")
     args = parser.parse_args()
     if args.max_new_tokens < 1:

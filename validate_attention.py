@@ -1,5 +1,7 @@
 """Validate fused single-token attention against dense CPU PyTorch references."""
 
+from run_events import emit
+
 import argparse
 import json
 import math
@@ -132,6 +134,7 @@ def variants(case):
 
 
 def validate_case(name, query, keys, values, group_size, device, num_warps=4):
+    emit("phase", "Checking attention fixture", fixture=name)
     from fused_attention import fused_attention
     from quantize_kv import quantize_kv
 

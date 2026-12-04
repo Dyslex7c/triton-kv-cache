@@ -1,5 +1,7 @@
 """Benchmark a vLLM KV cache dtype with FP16 model weights."""
 
+from run_events import emit
+
 import argparse
 import json
 import math
@@ -12,6 +14,7 @@ from pathlib import Path
 
 
 def measure(command, output, label):
+    emit("phase", "Running vLLM benchmark", trial=label)
     raw = output / f"{label}.json"
     command = [*command, "--output-json", str(raw)]
     (output / f"{label}-command.txt").write_text(shlex.join(command) + "\n")

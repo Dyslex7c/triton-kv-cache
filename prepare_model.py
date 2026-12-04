@@ -1,5 +1,7 @@
 """Prepare an unquantized FP16 copy of the pinned Qwen checkpoint for vLLM."""
 
+from run_events import emit
+
 import hashlib
 import json
 import math
@@ -33,12 +35,14 @@ def main():
     snapshot = CACHE / "models--Qwen--Qwen2.5-1.5B-Instruct" / "snapshots" / REVISION
     required = ["config.json", "model.safetensors", *FILES_TO_COPY]
     if not all((snapshot / name).is_file() for name in required):
+        emit("phase", "Downloading checkpoint snapshot")
         from huggingface_hub import snapshot_download
 
         snapshot = Path(snapshot_download(
             REPO, revision=REVISION, cache_dir=CACHE, allow_patterns=required,
         ))
     source = snapshot / "model.safetensors"
+    emit("phase", "Verifying source weights")
     if sha256(source) != SOURCE_SHA256:
         raise ValueError("Source weights do not match the pinned checkpoint.")
 
@@ -53,6 +57,7 @@ def main():
         weights = staging / "model.safetensors"
         shapes = {}
         converted = {}
+        emit("phase", "Converting weights to FP16")
         with safe_open(source, framework="pt", device="cpu") as checkpoint:
             for name in checkpoint.keys():
                 tensor = checkpoint.get_tensor(name)

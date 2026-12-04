@@ -57,3 +57,6 @@ tmp/
 .env.*
 *.pem
 *.key
+
+# Browser benchmark runs
+.dashboard-runs/

@@ -2,6 +2,23 @@
 
 Group-wise INT8 reduced KV storage by **43.75%** on a 16 GB Apple M3. At batch 4 and 8,192 tokens, one layer’s decode took **1.201 ms with INT8** and **1.083 ms with FP16**. On 3,072 held-out WikiText-2 predictions, changing from FP16 to INT8 moved perplexity by **+0.00065**. The experiment uses Qwen2.5-1.5B-Instruct with the same verified FP16 weights for all three cache formats. [Qwen model card](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) · [Weight verification](results/model.json)
 
+## Browser workbench
+
+On this Mac, double-click **Open KV Lab.command** in Finder. The dashboard uses the existing Triton and model environments. Select an experiment, configure the cache and workload, and click **Run experiment**. The browser shows live output, keeps run history across reloads, and offers the raw logs and results for download. Run files live in `.dashboard-runs/`.
+
+The execution trace records timestamped experiment stages and samples the runner process's CPU and resident memory. CUDA hosts also sample device-wide GPU 0 utilization and memory when `nvidia-smi` exposes them. During generation, the console displays emitted text, inter-token wall times and the visible cache length. For INT8 it shows occupied positions in the current 32-token group. Hover or focus the trace and use the arrow keys to inspect samples. Run history retains these measurements for runs made with tracing enabled. Instrumented throughput includes dashboard event collection overhead.
+
+On the L4, upload `kvqt-dashboard.tar.gz` into the existing `kvqt-l4` directory. From that directory, start the server once per GPU session:
+
+```bash
+tar -xzf kvqt-dashboard.tar.gz
+/opt/userenv/.venv/bin/python3 dashboard.py
+```
+
+Open the dashboard through a private localhost port forward. With SSH access, run `ssh -N -L 8788:127.0.0.1:8787 YOUR_GPU_SSH_ALIAS` on the Mac, then visit `http://127.0.0.1:8788/`. Leave the dashboard and forward running while experimenting. A new GPU allocation may require restarting them. A terminal-only GPU session needs a port-forwarding facility to display the remote dashboard.
+
+Generation, standalone attention, correctness, and perplexity use the selected device. CPU uses Triton's interpreter. The GPU host needs the project's Torch, Triton, and Transformers environment. Nsight profiling also requires `ncu` and access to performance counters. Native vLLM tasks use the existing baseline scripts and their installed-version scale settings. The standalone FP8 quality evaluation uses its own calibration. Set `KVQT_PYTHON` or `KVQT_VLLM_PYTHON` to an absolute interpreter path before starting the server to override the detected environments. The built-in L4 reference view contains previously recorded measurements.
+
 ## Standalone MVP verification on December 1, 2026
 
 The hypothesis was that an eight-bit cache could fit longer contexts while preserving next-token quality. The standalone decoder now prefills a cache, appends each newly computed K/V pair, and runs fused attention for each generated token. The INT8 path keeps the FP16 values of only the unfinished 32-token group. An append recomputes that group's scales, copies the packed prefix into contiguous storage, and leaves completed groups' codes and scales intact. The implementation pays for that copy on each append. On the M3, 45 successive prefix checks passed across three formats, including independent comparisons of stored codes, scales, FP16 tail storage and attention outputs. [Growing cache](growing_cache.py) · [Validation results](results/growing-cache-validation.json)

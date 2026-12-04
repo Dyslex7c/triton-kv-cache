@@ -6,6 +6,8 @@ Example CUDA counter capture (Nsight Compute, one launch after warmup):
       --contexts 2048 --blocks 32 --layouts factored
 """
 
+from run_events import emit
+
 import argparse
 import json
 import os
@@ -112,6 +114,7 @@ def prepare_fp8(k, v, seed):
 
 
 def profile_shape(args, batch, tokens, metal_timer):
+    emit("phase", "Preparing resident cache", batch=batch, context=tokens)
     rng = torch.Generator().manual_seed(args.seed)
     device = args.device
     sync = torch.cuda.synchronize if device == "cuda" else torch.mps.synchronize
@@ -146,6 +149,7 @@ def profile_shape(args, batch, tokens, metal_timer):
     references = {}
     errors = {}
     for key, call in calls.items():
+        emit("phase", "Warming up and checking attention", layout=key[1], block=key[0])
         # A missing store must fail even when the previous variant produced the same output.
         out.fill_(float("nan"))
         for _ in range(args.warmup):
@@ -184,7 +188,8 @@ def profile_shape(args, batch, tokens, metal_timer):
     order_rng = random.Random(args.seed)
     order = list(calls)
     samples = {key: {} for key in order}
-    for _ in range(args.repeats):
+    for repeat in range(args.repeats):
+        emit("phase", "Timing attention", repeat=repeat + 1, total=args.repeats)
         order_rng.shuffle(order)
         for key in order:
             trial = measure(calls[key], sync, args.launches, events, metal_timer)

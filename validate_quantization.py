@@ -1,5 +1,7 @@
 """Compare token-group INT8 KV quantization with an independent PyTorch CPU reference."""
 
+from run_events import emit
+
 import argparse
 import json
 import os
@@ -109,6 +111,7 @@ def validate(device):
         raise ValueError("Set TRITON_INTERPRET=1 only for --device cpu.")
     results = []
     for name, k, v, group_size in cases():
+        emit("phase", "Checking quantization fixture", fixture=name, group=group_size)
         if name == "hand_checked_4x4":
             check_hand_reference(k, v)
         if name == "synthetic_qwen_shape":

@@ -5,6 +5,8 @@ https://triton-lang.org/main/getting-started/tutorials/02-fused-softmax.html
 https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html
 """
 
+from run_events import emit
+
 import argparse
 import json
 import os
@@ -132,6 +134,7 @@ def main():
     selected = lessons if args.lesson == "all" else {args.lesson: lessons[args.lesson]}
     report = {"device": device, "interpreter": interpreting, "seed": 42, "lessons": {}}
     for name, run in selected.items():
+        emit("phase", "Checking Triton tutorial", lesson=name)
         report["lessons"][name] = run(device, torch.Generator().manual_seed(42))
     content = json.dumps(report, indent=2, allow_nan=False)
     if args.output:

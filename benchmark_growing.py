@@ -1,5 +1,7 @@
 """Benchmark consecutive single-token KV appends and attention decodes for one Qwen layer."""
 
+from run_events import emit
+
 import argparse
 import json
 import os
@@ -23,6 +25,7 @@ MODES = ("fp16", "fp8", "int8")
 
 
 def benchmark_shape(args, batch, first, sync):
+    emit("phase", "Preparing growing cache", batch=batch, context=first)
     rng = torch.Generator().manual_seed(args.seed)
     last = first + args.steps - 1
     k, v = (torch.randn(batch, KV_HEADS, last, HEAD_DIM, generator=rng, dtype=torch.float16) for _ in range(2))
@@ -50,6 +53,7 @@ def benchmark_shape(args, batch, first, sync):
     # Warm every context specialization, validate the last query and capture storage off the clock.
     storage = {}
     for mode in MODES:
+        emit("phase", "Warming up and checking cache", mode=mode)
         for _ in range(args.warmup):
             cache = start_cache(mode)
             history = []
@@ -65,7 +69,8 @@ def benchmark_shape(args, batch, first, sync):
     elapsed = {mode: [] for mode in MODES}
     order = list(MODES)
     order_rng = random.Random(args.seed)
-    for _ in range(args.repeats):
+    for repeat in range(args.repeats):
+        emit("phase", "Timing cache append and decode", repeat=repeat + 1, total=args.repeats)
         order_rng.shuffle(order)
         for mode in order:
             cache = start_cache(mode)

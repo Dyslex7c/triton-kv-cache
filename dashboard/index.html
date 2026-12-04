@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KV Lab / Run console</title><link rel="stylesheet" href="style.css"><script src="trace.js" defer></script><script src="app.js" defer></script>
+</head><body>
+<header><div class="rail"><a class="wordmark" href="#bench" data-view="bench"><i aria-hidden="true"></i>KV<span>Lab</span></a>
+<nav aria-label="Workspace"><button data-view="bench" aria-current="page">Console</button><button data-view="history">Run history</button><button data-view="ref">L4 reference</button></nav><div class="host"><i id="connection"></i><span id="host">Connecting</span></div></div></header>
+<main>
+<section id="bench"><div class="pagehead"><div><h1>Run console<span>.</span></h1><p>Qwen2.5-1.5B-Instruct <b>/</b> KV-cache experiments</p></div><span id="runCount"></span></div></section>
+<section id="history" hidden><div class="pagehead"><div><h1>Run history<span>.</span></h1><p>Inspect saved traces, settings and measurements.</p></div></div><div id="historyList"></div></section>
+<section id="ref" hidden><div class="pagehead"><div><h1>L4 reference<span>.</span></h1><p>NVIDIA L4 <b>/</b> Qwen2.5-1.5B-Instruct <b>/</b> FP16 weights</p></div></div>
+<div class="tablewrap"><table><caption>Recorded measurements</caption><thead><tr><th>Measurement</th><th>Workload</th><th>FP16</th><th>Group-wise INT8</th></tr></thead><tbody><tr><td>Resident cache</td><td>One layer · B4 · T8192</td><td>32 MiB</td><td>18 MiB</td></tr><tr><td>Median attention latency</td><td>One layer · B4 · T8192</td><td>352.25 µs</td><td>454.66 µs</td></tr><tr><td>Decode rate, first run</td><td>Full model · B1</td><td>0.16 tok/s</td><td>0.08 tok/s</td></tr><tr><td>Decode rate, second run</td><td>Full model · B1</td><td>2.97 tok/s</td><td>0.80 tok/s</td></tr></tbody></table><p>Each generation run measured 28 intervals after the first token on the same prompt.</p></div></section>
+<div id="workspace"><article class="monitor" id="output"><div class="monitorhead"><div class="scopeicon" aria-hidden="true">∿</div><h2>Execution trace</h2><span id="status">Idle</span></div>
+<div class="monitorbody"><div class="signalhead"><div><label for="signal">Signal</label><select id="signal" aria-label="Trace signal"><option>Runner memory</option></select></div><strong id="reading">—</strong></div>
+<div id="plot" tabindex="0" role="group" aria-label="Sample trace. Use left and right arrow keys to inspect measurements."><canvas id="trace"></canvas><span id="plotEmpty">Waiting for a run</span><output id="tooltip" hidden></output></div>
+<div class="plotlabels"><span id="axisStart">0 s</span><span>ELAPSED TIME</span><span id="axisEnd">—</span></div></div>
+<div id="groupView" hidden><div class="grouphead"><span>INT8 token group</span><strong id="groupLabel"></strong></div><div id="cells" role="meter" aria-label="Cache positions in displayed group" aria-valuemin="0" aria-valuemax="32"></div></div>
+<div class="strip"><div><small>Experiment</small><b id="runName">—</b></div><div><small>Elapsed</small><b id="elapsed">—</b></div><div><small>Process ID</small><b id="pid">—</b></div></div>
+<div class="phase"><i></i><span id="phase">Ready</span><button id="stop" hidden>Stop run</button></div></article>
+<aside id="config"><div class="configtitle"><span class="slidericon" aria-hidden="true">☷</span><h2>Configuration</h2></div><form id="form"><label>Experiment<select id="task"></select></label><p id="desc"></p><div id="fields"></div><button class="primary" id="run" disabled><i aria-hidden="true"></i>Run experiment</button><span id="activity" role="status"></span><p id="error" role="alert"></p></form></aside>
+<section id="inspect"><div class="tabs" aria-label="Inspect run"><button data-panel="activityPanel" aria-pressed="true">Activity</button><button data-panel="consolePanel" aria-pressed="false">Raw output</button><button data-panel="filePanel" aria-pressed="false">Files</button></div>
+<div id="activityPanel"><div id="settings"></div><div id="metrics"></div><div id="completion" hidden><h3>Generated text</h3><p id="generated"></p><small id="tokenInfo"></small></div><ol id="timeline"></ol><p id="emptyFeed">Run an experiment to record activity.</p></div>
+<div id="consolePanel" hidden><label class="follow"><input id="follow" type="checkbox" checked> Follow output</label><details id="cmdBox" hidden><summary>Launch command</summary><pre id="cmd"></pre></details><pre id="log" tabindex="0"></pre></div>
+<div id="filePanel" hidden><div id="downloads"></div></div></section></div>
+</main></body></html>

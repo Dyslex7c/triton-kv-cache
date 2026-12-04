@@ -16,6 +16,11 @@ mkdir -p "$(dirname "$2")"
 mkdir "$2"  # Keep prior bench JSON and logs intact.
 out=$(cd "$2" && pwd)
 here=$(cd "$(dirname "$0")" && pwd)
+report_phase() {
+  if [[ -n ${KVQT_EVENT_FILE:-} ]]; then
+    python "$here/run_events.py" "$1"
+  fi
+}
 name=Qwen/Qwen2.5-1.5B-Instruct
 port=${PORT:-8765}
 input_len=${INPUT_LEN:-128}
@@ -54,6 +59,7 @@ if [[ -n ${GPU_MEMORY_UTILIZATION:-} ]]; then
 fi
 printf '%q ' "${server[@]}" > "$out/server-command.txt"
 printf '\n' >> "$out/server-command.txt"
+report_phase "Starting native vLLM server"
 "${server[@]}" > "$out/server.log" 2>&1 &
 pid=$!
 stop_server() {
@@ -79,10 +85,12 @@ if [[ $ready -ne 1 ]]; then
   tail -40 "$out/server.log" >&2
   exit 1
 fi
+report_phase "Checking chat completion"
 python "$here/smoke.py" serve --model "$name" --base-url "$url" --output "$out/chat.json"
 vllm bench serve --help > "$out/bench-serve-help.txt"
 curl -fsS "$url/metrics" > "$out/metrics-before.prom"
 for i in 1 2 3; do
+  report_phase "Timing serving trial $i of 3"
   bench=(vllm bench serve --backend openai --base-url "$url" --model "$name"
     --tokenizer "$model" --dataset-name random --seed 42 --random-input-len "$input_len"
     --random-output-len "$output_len" --ignore-eos --num-warmups 4 --num-prompts "$prompts"

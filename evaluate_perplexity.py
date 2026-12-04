@@ -1,5 +1,7 @@
 """Teacher-forced Qwen perplexity with the project's single-query cache kernels."""
 
+from run_events import emit
+
 import argparse
 import hashlib
 import json
@@ -174,6 +176,7 @@ def evaluate(args):
     import transformers
     import triton
 
+    emit("phase", "Loading evaluation checkpoint", device=args.device)
     model = AutoModelForCausalLM.from_pretrained(
         args.model, local_files_only=True, dtype=torch.float16, attn_implementation="sdpa",
     ).eval().to(args.device)
@@ -181,6 +184,7 @@ def evaluate(args):
         raise ValueError("This evaluator supports Qwen2 with full causal attention")
     data = read_windows(args.tokens, args.prefix, args.score, model.config.vocab_size)
     print("Calibrating separate FP8 K/V scales for each layer on training windows.", flush=True)
+    emit("phase", "Calibrating FP8 scales")
     scales, maxima = calibrate(model, data["calibration"], args.batch_size, args.device)
     # Separate 0-D allocations avoid implicit base-buffer offsets at the shader boundary.
     device_scales = [(k.to(args.device).clone(), v.to(args.device).clone()) for k, v in scales]
@@ -191,6 +195,7 @@ def evaluate(args):
         for start in range(0, len(windows), args.batch_size):
             ids = torch.tensor(windows[start:start + args.batch_size], device=args.device)
             print(f"{mode}: windows {start + 1}–{start + len(ids)} of {len(windows)}", flush=True)
+            emit("phase", "Scoring held-out windows", mode=mode, first=start + 1, last=start + len(ids), total=len(windows))
             batches.append(score_batch(model, ids, mode, args.prefix, args.group_size, device_scales))
         all_losses[mode] = torch.cat(batches)
         print(f"{mode}: perplexity {summarize(all_losses[mode])['perplexity']:.6f}", flush=True)

@@ -1,5 +1,7 @@
 """Select reproducible, article-disjoint calibration and evaluation windows for Qwen."""
 
+from run_events import emit
+
 import argparse
 import hashlib
 import json
@@ -22,6 +24,7 @@ DIGESTS = {
 
 
 def fetch_split(directory, split):
+    emit("phase", "Loading WikiText split", split=split)
     filename = f"{split}-00000-of-00001.parquet"
     path = directory / filename
     if not path.exists():
@@ -50,6 +53,7 @@ def sample(split, directory, tokenizer, count, length, seed):
     rng = random.Random(seed)
     order = list(range(len(corpus)))
     rng.shuffle(order)
+    emit("phase", "Selecting token windows", split=split, windows=count)
     windows, selection = [], []
     for i in order:
         title, text = corpus[i]

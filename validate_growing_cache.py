@@ -1,5 +1,7 @@
 """Check every single-token cache update against a freshly encoded dense CPU prefix."""
 
+from run_events import emit
+
 import argparse
 import json
 import os
@@ -28,6 +30,7 @@ def reference_prefix(mode, k, v, scales, group_size):
 
 @torch.inference_mode()
 def run(mode, device, prefill_tokens):
+    emit("phase", "Checking cache prefix", mode=mode, prefill=prefill_tokens)
     batch, kv_heads, query_heads, tokens, width, group_size = 2, 2, 4, 10, 7, 4
     rng = torch.Generator().manual_seed(771)
     k, v = (torch.randn(batch, kv_heads, tokens, width, generator=rng).half() for _ in range(2))
