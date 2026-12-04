@@ -29,6 +29,11 @@ active = None
 
 # The field list drives both the browser controls and server-side validation.
 TASKS = {
+    "repeat": ("Repeated generation", "Warm each format and measure five interleaved generation trials.", ["device","prompt"]),
+    "calibrate": ("Prepare native FP8 checkpoint", "Attach verified per-layer scales to the FP16 weights.", []),
+    "native_quality": ("Native perplexity", "Score held-out WikiText with native vLLM.", ["native"]),
+    "cache_capacity": ("Standalone cache capacity", "Search batch and context under a 2 GiB allocator budget.", ["device"]),
+    "native_context": ("Native context at fixed batch", "Verify the engine pool context ceiling at the selected batch.", ["native","batch"]),
     "generate": ("Generate text", "Stream a greedy completion and measure decode tokens per second after the first token.", "device format tokens prompt".split()),
     "attention": ("Resident attention", "Measure FP16, software FP8 and INT8 attention with a populated cache.", ["device", "batch", "context", "block"]),
     "growing": ("Growing cache", "Measure cache append and attention together across consecutive decode steps.", ["device", "batch", "context"]),
@@ -45,7 +50,7 @@ TASKS = {
 }
 OPTIONS = {
     "device": DEVICES, "format": ["int8", "fp16", "fp8"], "native": ["auto", "fp8"],
-    "tokens": ["4", "16", "32", "64", "128"], "batch": ["1", "4", "8"],
+    "tokens": ["eos", "4", "16", "32", "64", "128"], "batch": ["1", "4", "8"],
     "context": ["128", "512", "2048", "8192", "32768"], "block": ["16", "32", "64"],
     "check": ["quantization", "attention", "growing_cache", "fp8"],
 }
@@ -78,13 +83,16 @@ def command(task, data, folder):
             raise ValueError(f"Invalid {key}.")
     if "prompt" in v and not 1 <= len(v["prompt"].strip()) <= 4000:
         raise ValueError("Enter a prompt of 1 to 4000 characters.")
+    if task == "parity" and v["tokens"] == "eos":
+        raise ValueError("Choose a numeric token limit for parity checks.")
     device = v.get("device", DEVICE)
     if task in ("attention", "growing") or (task == "validate" and v["check"] == "fp8"):
         if device == "cpu":
             raise ValueError("This experiment requires Metal or CUDA.")
-    if task in ("capacity", "nsight") and DEVICE != "cuda":
+    if task in ("capacity", "nsight", "native_quality", "native_context") and DEVICE != "cuda":
         raise ValueError("Run this experiment on the CUDA host.")
-    native = task in ("offline", "serve", "capacity")
+    native = task in ("offline", "serve", "capacity", "native_quality", "native_context")
+    native_model = ".models/qwen-calibrated-kv" if v.get("native") == "fp8" else ".models/qwen-fp16"
     py = interpreter(native)
     env = dict(os.environ, PYTHONUNBUFFERED="1", PATH=str(py.parent) + os.pathsep + os.environ["PATH"])
     env.pop("TRITON_INTERPRET", None)
@@ -94,7 +102,7 @@ def command(task, data, folder):
         env["TRITON_INTERPRET"] = "1"
     dev = ["--device", device]
     output = ["--output", str(folder / "result.json")]
-    if task in ("generate", "parity"):
+    if task in ("generate", "parity", "repeat"):
         reports = [ROOT / "perplexity.json", ROOT / "results/perplexity.json"]
         if RUNS.exists():
             reports[:0] = sorted(RUNS.glob("*/result.json"), key=lambda p: p.parent.name, reverse=True)
@@ -107,7 +115,10 @@ def command(task, data, folder):
                 break
         else:
             raise ValueError("Run Held-out perplexity first to create a calibration report.")
-        args = ["generate_comparison.py", *dev, "--calibration", str(report), "--max-new-tokens", v["tokens"]]
+        args = ["generate_comparison.py", *dev, "--calibration", str(report)]
+        if task == "repeat":
+            return [str(py), *args, "--demo", "--repeat-output", str(folder/"result.json"), "--prompt", v["prompt"]], env, v
+        args += ["--until-eos"] if v["tokens"] == "eos" else ["--max-new-tokens", v["tokens"]]
         args += ["--demo", "--cache-format", v["format"], "--prompt", v["prompt"]] if task == "generate" else output
     elif task in ("attention", "nsight", "growing"):
         args = ["benchmark_growing.py" if task == "growing" else "profile_attention.py",
@@ -120,6 +131,8 @@ def command(task, data, folder):
                 raise ValueError("Nsight Compute (ncu) is missing from the host PATH.")
             return ["ncu", "--nvtx", "--nvtx-include", "kvqt_decode/", "--launch-count", "1", "--set", "full",
                     "--cache-control", "none", "-o", str(folder / "profile"), str(py), *args, "--ncu"], env, v
+        if task == "growing":
+            args.append("--split-phases")
         args += output
     elif task == "quality":
         args = ["evaluate_perplexity.py", *dev, "--tokens", ".models/wikitext/windows.json", *output]
@@ -127,12 +140,23 @@ def command(task, data, folder):
         args = [f"validate_{v['check']}.py", *dev, *output]
     elif task == "tutorials":
         args = ["tutorials.py", "all", *dev, *output]
+    elif task == "cache_capacity":
+        if device == "cpu":
+            raise ValueError("Choose a GPU for the allocator budget.")
+        args = ["measure_cache_capacity.py", *dev, *output]
+    elif task in ("native_quality", "calibrate"):
+        report = ROOT/"perplexity.json"
+        if not report.exists():
+            report = ROOT/"results/perplexity.json"
+        args = ["native_quality.py", "prepare" if task=="calibrate" else v["native"], "--report",str(report), *output]
+    elif task == "native_context":
+        args = ["probe_l4_capacity.py", v["native"], "128", "--fixed-batch",v["batch"]]
     elif task == "serve":
-        return ["bash", "run_serving.sh", ".models/qwen-fp16", str(folder / "serving"), v["native"]], env, v
+        return ["bash", "run_serving.sh", native_model, str(folder / "serving"), v["native"]], env, v
     elif task == "capacity":
         args = ["probe_l4_capacity.py", v["native"], v["context"]]
     elif task == "offline":
-        args = ["benchmark.py", "--model", ".models/qwen-fp16", "--kv-cache-dtype", v["native"],
+        args = ["benchmark.py", "--model", native_model, "--kv-cache-dtype", v["native"],
                 "--output-dir", str(folder / "offline")]
     else:
         args = ["prepare_model.py" if task == "model" else "prepare_wikitext.py"]

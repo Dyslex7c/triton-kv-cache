@@ -17,7 +17,15 @@ tar -xzf kvqt-dashboard.tar.gz
 
 Open the dashboard through a private localhost port forward. With SSH access, run `ssh -N -L 8788:127.0.0.1:8787 YOUR_GPU_SSH_ALIAS` on the Mac, then visit `http://127.0.0.1:8788/`. Leave the dashboard and forward running while experimenting. A new GPU allocation may require restarting them. A terminal-only GPU session needs a port-forwarding facility to display the remote dashboard.
 
-Generation, standalone attention, correctness, and perplexity use the selected device. CPU uses Triton's interpreter. The GPU host needs the project's Torch, Triton, and Transformers environment. Nsight profiling also requires `ncu` and access to performance counters. Native vLLM tasks use the existing baseline scripts and their installed-version scale settings. The standalone FP8 quality evaluation uses its own calibration. Set `KVQT_PYTHON` or `KVQT_VLLM_PYTHON` to an absolute interpreter path before starting the server to override the detected environments. The built-in L4 reference view contains previously recorded measurements.
+Generation, standalone attention, correctness, and perplexity use the selected device. CPU uses Triton's interpreter. The GPU host needs the project's Torch, Triton, and Transformers environment. Nsight profiling also requires `ncu` and access to performance counters. Native FP8 dashboard tasks use the calibrated checkpoint described below. The standalone FP8 quality evaluation uses its own calibration. Set `KVQT_PYTHON` or `KVQT_VLLM_PYTHON` to an absolute interpreter path before starting the server to override the detected environments. The built-in L4 reference view contains previously recorded measurements.
+
+### L4 comparison workflow
+
+1. Run **Prepare native FP8 checkpoint** after preparing Qwen. This references the original FP16 weights and creates a separate 56-tensor scale shard from the verified calibration report.
+2. Run **Native perplexity** for each cache dtype in the vLLM environment. The FP8 run checks all 28 loaded K/V pairs inside the worker. Scoring uses one-token prefill chunks so later positions must attend to cached history. This slow quality workload is separate from performance measurements.
+3. Run **vLLM offline baseline** and **vLLM serving baseline** for each dtype. Run **Repeated generation** for standalone FP16, software FP8 and INT8 on the same prompt. Its JSON contains per-trial decode intervals, tokens/s, ms/token, means and sample standard deviations after one warmup per format.
+4. Use **vLLM resident capacity** and **Native context at fixed batch** for the two native axes. The probe reserves 2 GiB of cache and verifies pool-derived shapes with requests and a preemption check. **Standalone cache capacity** searches for actual allocator failures across 28 caches, with a separate 2 GiB allocator limit including temporary tensors.
+5. Run **Growing cache** for combined timings and a separate synchronized diagnostic pass. Its JSON reports append and attention wall time independently. Synchronizing between operations adds overhead. Use **Nsight Compute** on the L4 for hardware counters before choosing a kernel tuning change.
 
 ## Standalone MVP verification on December 1, 2026
 

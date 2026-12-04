@@ -17,48 +17,53 @@ def worker(args):
     heads = config["num_attention_heads"]
     dim = config["hidden_size"] // heads
     limit = args.limit_mib * 2**20
-    recommended = torch.mps.recommended_max_memory()
+    backend = getattr(torch, args.device)
+    cuda = args.device == "cuda"
+    recommended = torch.cuda.get_device_properties(0).total_memory if cuda else torch.mps.recommended_max_memory()
     if limit > recommended or not recommended:
-        raise ValueError("Choose an MPS allocation limit within the recommended working set")
-    torch.mps.set_per_process_memory_fraction(limit / recommended)
+        raise ValueError("Allocation limit exceeds available device memory")
+    backend.set_per_process_memory_fraction(limit / recommended)
     b, t = args.probe
     record = {"batch": b, "context_tokens": t, "format": args.format,
-              "hardware": torch.backends.mps.get_name(), "torch": str(torch.__version__),
+              "hardware": torch.cuda.get_device_name() if cuda else torch.backends.mps.get_name(), "torch": str(torch.__version__),
               "recommended_working_set_bytes": recommended, "process_limit_bytes": limit}
     stage = "input allocation"
     layer = None
     try:
         # A constant cache makes the correct output exactly one for every head.
         # The source is shared across layer prefills. Every layer owns its encoded cache.
-        options = {"device": "mps", "dtype": torch.float16}
+        options = {"device": args.device, "dtype": torch.float16}
         prompt = torch.ones((b, kv_heads, t - 1, dim), **options)
         one = torch.ones((b, kv_heads, 1, dim), **options)
         q = torch.ones((b, heads, dim), **options)
-        scale = torch.ones((), device="mps")
+        scale = torch.ones((), device=args.device)
         caches = []
         stage = "prefill"
         for layer in range(layers):
             cache = GrowingKVCache(args.format, scales=(scale, scale) if args.format == "fp8" else None)
             cache.prefill(prompt, prompt)
             caches.append(cache)
-        torch.mps.synchronize()
+        backend.synchronize()
         del prompt
-        torch.mps.empty_cache()
+        backend.empty_cache()
         outputs = []
         for layer, cache in enumerate(caches):
             stage = "append"
             cache.append(one, one)
             stage = "decode"
             outputs.append(cache.decode(q))
-        torch.mps.synchronize()
+        backend.synchronize()
         record["cache_bytes"] = sum(c.storage_bytes()["total"] for c in caches)
-        record["driver_allocated_bytes_after_decode"] = torch.mps.driver_allocated_memory()
+        if cuda:
+            record["peak_allocator_bytes"] = torch.cuda.max_memory_allocated()
+        else:
+            record["driver_allocated_bytes_after_decode"] = torch.mps.driver_allocated_memory()
         for out in outputs:
             if not torch.all(out.cpu() == 1):
                 raise AssertionError("The full-context decode produced incorrect values")
         record["status"] = "passed"
     except RuntimeError as exc:
-        if "mps backend out of memory" not in str(exc).lower():
+        if not isinstance(exc, torch.OutOfMemoryError) and "mps backend out of memory" not in str(exc).lower():
             raise
         record.update(status="allocator_oom", stage=stage, layer_index=layer, error=str(exc))
     print(json.dumps(record, allow_nan=False))
@@ -72,7 +77,7 @@ def sweep(args):
     def trial(fmt, batch, context):
         key = fmt, batch, context
         if key not in trials:
-            command = [sys.executable, __file__, "--config", str(args.config),
+            command = [sys.executable, __file__, "--device", args.device, "--config", str(args.config),
                        "--limit-mib", str(args.limit_mib), "--format", fmt,
                        "--probe", str(batch), str(context)]
             proc = subprocess.run(command, stdout=subprocess.PIPE, text=True, check=True)
@@ -109,9 +114,9 @@ def sweep(args):
             "num_layers": config["num_hidden_layers"],
             "method": "Fresh process per shape. All layers hold independent KV tensors. Prefill T-1 "
                       "synthetic tokens, append one token and check a real fused attention result for every "
-                      "layer. The limit covers the MPS allocator including temporaries. The model weights "
+                      "layer. The limit covers the device allocator including temporaries. The model weights "
                       "and non-attention layers are excluded. Context boundaries use a fixed token grid.",
-            "process_limit_mib": args.limit_mib, "fixed_batch": args.fixed_batch,
+            "device": args.device, "process_limit_mib": args.limit_mib, "fixed_batch": args.fixed_batch,
             "fixed_context": args.fixed_context, "context_step": args.context_step,
             "max_batch_searched": args.max_batch, "model_context_limit": limit_t,
             "boundaries": boundaries, "trials": list(trials.values())}
@@ -119,6 +124,7 @@ def sweep(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--device", choices=["mps","cuda"], default="mps")
     parser.add_argument("--config", type=Path, default=Path(".models/qwen-fp16/config.json"))
     parser.add_argument("--limit-mib", type=int, default=2048)
     parser.add_argument("--fixed-batch", type=int, default=4)

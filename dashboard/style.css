@@ -9,3 +9,7 @@
 @media(max-width:650px){#workspace.executing #inspect{order:1}#workspace.executing #config{order:2}#groupView{padding-inline:14px}}
 
 .stamp{background:none;border:0;border-bottom:1px dotted #a0a292;padding:0;color:#565e52;font:12px var(--mono);white-space:nowrap}.stamp:hover{color:var(--verm);border-color:var(--verm)}
+
+.strip:has(#rateCell:not([hidden])){grid-template-columns:1.2fr 1.6fr 1fr 1fr}
+#liveRate{color:var(--signal);font-variant-numeric:tabular-nums}
+@media(max-width:650px){.strip:has(#rateCell:not([hidden])){grid-template-columns:1fr 1fr}}

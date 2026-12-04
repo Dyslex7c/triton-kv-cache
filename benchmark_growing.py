@@ -85,6 +85,23 @@ def benchmark_shape(args, batch, first, sync):
                 raise RuntimeError("Timed append loop produced an incorrect cache length")
             del cache, out
 
+    split = {}
+    if args.split_phases:
+        for mode in MODES:
+            appends, decodes = [], []
+            for _ in range(args.repeats):
+                cache = start_cache(mode)
+                sync()
+                for q, key, value in updates:
+                    start = time.perf_counter_ns()
+                    cache.append(key, value)
+                    sync()
+                    middle = time.perf_counter_ns()
+                    cache.decode(q)
+                    sync()
+                    appends.append((middle-start)/1e6)
+                    decodes.append((time.perf_counter_ns()-middle)/1e6)
+            split[mode] = dict(append_ms=summarize(appends), attention_ms=summarize(decodes))
     variants = []
     for mode in MODES:
         times_ms = elapsed[mode]
@@ -105,13 +122,14 @@ def benchmark_shape(args, batch, first, sync):
         "batch": batch, "prefill_tokens": first - 1, "first_visible_tokens": first, "last_visible_tokens": last,
         "int8_groups_closed_at_visible_tokens": [n for n in range(first, last + 1) if n % GROUP_SIZE == 0],
         "crosses_int8_group_boundary": (first - 1) // GROUP_SIZE != (last - 1) // GROUP_SIZE,
-        "fp8_calibration": calibration, "variants": variants,
+        "synchronized_phase_wall_times": split, "fp8_calibration": calibration, "variants": variants,
     }
 
 
 @torch.inference_mode()
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--split-phases", action="store_true", help="Separate diagnostic pass with synchronization after each operation")
     parser.add_argument("--device", choices=["mps", "cuda"], default="mps")
     parser.add_argument("--batches", nargs="+", type=int, default=[1, 4])
     parser.add_argument("--contexts", nargs="+", type=int, default=[128, 2048],

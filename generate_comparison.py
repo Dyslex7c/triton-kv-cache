@@ -80,7 +80,7 @@ def prefill_caches(model, prompt_ids, mode, scales):
     return caches
 
 
-def generate(model, tokenizer, prompt_ids, mode, scales, max_tokens, stop_ids, stream=False):
+def generate(model, tokenizer, prompt_ids, mode, scales, max_tokens, stop_ids, stream=False, timed=False):
     device = prompt_ids.device
     emit("phase", "Prefilling layer caches", mode=mode, prompt_tokens=prompt_ids.shape[1])
     caches = prefill_caches(model, prompt_ids, mode, scales)
@@ -93,6 +93,7 @@ def generate(model, tokenizer, prompt_ids, mode, scales, max_tokens, stop_ids, s
     streamer = LiveStreamer(tokenizer, skip_special_tokens=True) if stream else None
     emit("phase", "Decoding tokens", mode=mode, max_tokens=max_tokens)
     decode_start = None
+    decode_end = None
     try:
         model.config._attn_implementation = name
         for step in range(max_tokens):
@@ -103,7 +104,7 @@ def generate(model, tokenizer, prompt_ids, mode, scales, max_tokens, stop_ids, s
             if hook.layers != list(range(len(caches))):
                 raise RuntimeError("Every model layer must advance once per emitted token")
             token, logprob, margin, _ = top_token(result.logits)
-            if streamer is not None:
+            if streamer is not None or timed:
                 now = time.perf_counter()  # top_token has synchronized the logits to CPU.
                 if decode_start is None:
                     decode_start = now
@@ -111,7 +112,8 @@ def generate(model, tokenizer, prompt_ids, mode, scales, max_tokens, stop_ids, s
                 decode_end = now
                 emit("token", "Token selected", index=step + 1, token_id=token,
                      visible=hook.position + 1, layers=len(hook.layers), interval_ms=interval_ms)
-                streamer.put(torch.tensor([token]))
+                if streamer is not None:
+                    streamer.put(torch.tensor([token]))
             if step < 4 and mode == "fp16":
                 first_steps.append({"token_id": token, "logprob": logprob, "top_two_margin": margin})
             token_ids.append(token)
@@ -133,6 +135,7 @@ def generate(model, tokenizer, prompt_ids, mode, scales, max_tokens, stop_ids, s
     return {
         "text": tokenizer.decode(token_ids, skip_special_tokens=True, clean_up_tokenization_spaces=False),
         "generated_token_ids": token_ids,
+        "decode_seconds": decode_end - decode_start if decode_start is not None else None,
         "stop_reason": "eos" if token_ids[-1] in stop_ids else "max_new_tokens",
         "final_visible_cache_tokens_per_layer": hook.position,
         "verified_layer_appends": len(caches) * len(token_ids),
@@ -200,7 +203,36 @@ def run(args):
         template = tokenizer.apply_chat_template([{"role": "user", "content": prompt}],
                                                  tokenize=False, add_generation_prompt=True)
         ids = tokenizer(template, add_special_tokens=False, return_tensors="pt").input_ids.to(args.device)
-        generate(model, tokenizer, ids, mode, scales, args.max_new_tokens, stop_ids, stream=True)
+        available = model.config.max_position_embeddings - ids.shape[1]
+        if available < 1:
+            raise ValueError("The prompt fills the model context.")
+        limit = available if args.until_eos else min(args.max_new_tokens, available)
+        if args.repeat_output:
+            import statistics
+            modes = ("fp16", "fp8", "int8")
+            samples = {m: [] for m in modes}
+            for trial in range(args.repeats + 1):
+                for i in range(len(modes)):
+                    fmt = modes[(trial+i) % len(modes)]
+                    result, _ = generate(model, tokenizer, ids, fmt, scales, limit, stop_ids, timed=True)
+                    intervals = len(result["generated_token_ids"])-1
+                    seconds = result["decode_seconds"]
+                    if intervals < 1 or seconds <= 0:
+                        raise ValueError("Prompt produced no measurable decode interval")
+                    if trial:
+                        samples[fmt].append(dict(intervals=intervals, seconds=seconds,
+                                                 tokens_s=intervals/seconds, ms_token=1000*seconds/intervals))
+            report = {fmt: {metric: dict(mean=statistics.mean(x[metric] for x in rows),
+                                         sd=statistics.stdev(x[metric] for x in rows))
+                            for metric in ("tokens_s","ms_token")} for fmt, rows in samples.items()}
+            args.repeat_output.write_text(json.dumps(dict(samples=samples, summary=report, device=args.device,
+                prompt=prompt, token_limit=limit, warmups=1), indent=2))
+            return
+        result, _ = generate(model, tokenizer, ids, mode, scales, limit, stop_ids, stream=True)
+        reason = ("Response complete" if result["stop_reason"] == "eos" else
+                  "Context limit reached" if limit == available else "Token limit reached")
+        emit("phase", reason)
+        print(reason, flush=True)
         return
     cases = []
     for prompt in PROMPTS:
@@ -250,12 +282,17 @@ if __name__ == "__main__":
     parser.add_argument("--calibration", type=Path, default=Path("results/perplexity.json"))
     parser.add_argument("--output", type=Path, default=Path("results/generation-comparison.json"))
     parser.add_argument("--device", choices=("mps", "cuda", "cpu"), default="mps")
+    parser.add_argument("--repeat-output", type=Path)
+    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--until-eos", action="store_true", help="Generate a demo response up to EOS or the model context limit")
     parser.add_argument("--max-new-tokens", type=int, default=32)
     parser.add_argument("--demo", action="store_true", help="Stream a single completion with its decode rate")
     parser.add_argument("--cache-format", choices=("fp16", "fp8", "int8"), default="int8",
                         help="KV format for a single demo completion")
     parser.add_argument("--prompt", default="Explain how a language model uses its KV cache in two sentences.")
     args = parser.parse_args()
+    if args.repeat_output and (not args.demo or args.repeats < 2):
+        parser.error("Repeated generation requires --demo and at least two measured runs")
     if args.max_new_tokens < 1:
         parser.error("--max-new-tokens must be positive")
     report = run(args)

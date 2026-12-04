@@ -3,7 +3,7 @@ const el = id => document.getElementById(id);
 const labels = { device: "Device", format: "KV cache format", native: "Native KV cache",
   tokens: "Max new tokens", batch: "Batch size", context: "Context length", block: "Token block size",
   check: "Kernel check", prompt: "Prompt" };
-const display = {cpu: "CPU interpreter", cuda: "NVIDIA CUDA", mps: "Apple Metal", int8: "Group-wise INT8",
+const display = {eos: "Until response ends", cpu: "CPU interpreter", cuda: "NVIDIA CUDA", mps: "Apple Metal", int8: "Group-wise INT8",
   fp8: "Software FP8", fp16: "FP16", auto: "FP16 (auto)", growing_cache: "Growing cache"};
 let lastSummaryKey = "";
 let state, view = "bench", selected, lastLog = null, sending = false, initialized = false;
@@ -57,9 +57,10 @@ function configure() {
     const input = node(field === "prompt" ? "textarea" : "select");
     if (field === "prompt") { label.className = "wide"; input.maxLength = 4000; input.required = true; }
     else for (const v of state.options[field]) {
+      if (v === "eos" && el("task").value !== "generate") continue;
       input.append(new Option(field === "native" && v === "fp8" ? "vLLM native FP8" : display[v] || v, v));
     }
-    input.name = field; input.value = state.defaults[field];
+    input.name = field; input.value = field === "tokens" && el("task").value === "generate" ? "eos" : state.defaults[field];
     label.append(input); el("fields").append(label);
   }
 }
@@ -143,6 +144,13 @@ function activity(run, data) {
   const phases = data.events.filter(e=>e.kind==="phase");
   const current = phases.at(-1);
   const tokens = data.events.filter(e=>e.kind==="token");
+  const intervals = tokens.map(e=>e.interval_ms).filter(Number.isFinite);
+  const elapsedMs = intervals.reduce((sum, ms)=>sum+ms, 0);
+  el("rateCell").hidden = run.task !== "generate";
+  el("rateLabel").textContent = live ? "Live decode rate" : "Decode rate";
+  el("liveRate").textContent = elapsedMs > 0
+    ? (1000 * intervals.length / elapsedMs).toFixed(2) + " tok/s"
+    : "—";
   const details = e=>Object.entries(e).filter(([k])=>!["time","kind","label"].includes(k))
     .map(([k,v])=>k.replaceAll("_"," ")+" "+v).join(" · ");
   const began = Date.parse(run.started)/1000;
