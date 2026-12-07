@@ -29,7 +29,7 @@ active = None
 
 # The field list drives both the browser controls and server-side validation.
 TASKS = {
-    "repeat": ("Repeated generation", "Warm each format and measure five interleaved generation trials.", ["device","prompt"]),
+    "repeat": ("Repeated generation", "Benchmark all three formats with 32-token samples. Use Generate text for a complete answer.", ["device","prompt"]),
     "calibrate": ("Prepare native FP8 checkpoint", "Attach verified per-layer scales to the FP16 weights.", []),
     "native_quality": ("Native perplexity", "Score held-out WikiText with native vLLM.", ["native"]),
     "cache_capacity": ("Standalone cache capacity", "Search batch and context under a 2 GiB allocator budget.", ["device"]),
@@ -202,7 +202,7 @@ def read_tail(path, size):
 
 def records(path):
     rows = []
-    for line in read_tail(path, 100_000).splitlines():
+    for line in (path.read_text().splitlines() if path.name == "events.jsonl" and path.exists() else read_tail(path, 100_000).splitlines()):
         try:
             rows.append(json.loads(line))
         except ValueError:
@@ -313,7 +313,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local():
             return
         path = unquote(urlsplit(self.path).path)
-        if path in ("/", "/app.js", "/trace.js", "/style.css"):
+        if path in ("/", "/app.js", "/trace.js", "/gpu.png", "/style.css"):
             asset = ROOT / "dashboard" / ("index.html" if path == "/" else path[1:])
             return self.send_data(asset.read_bytes(), mimetypes.guess_type(str(asset))[0])
         if path == "/api/state":

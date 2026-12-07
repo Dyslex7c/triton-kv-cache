@@ -4,7 +4,7 @@ import hashlib
 import os
 import threading
 from functools import lru_cache
-from tempfile import TemporaryDirectory
+from pathlib import Path
 
 import torch
 import triton
@@ -28,8 +28,8 @@ def _metal_kernel(kernel, pointer_types, constants, num_warps):
 
     # The plugin can emit MSL without Xcode's offline compiler. Isolate its
     # source-only artifacts from normal Triton launches that need a metallib.
-    with _compiler_lock, TemporaryDirectory() as cache, triton.knobs.cache.scope():
-        triton.knobs.cache.dir = cache
+    with _compiler_lock, triton.knobs.cache.scope():
+        triton.knobs.cache.dir = str(Path(triton.knobs.cache.dir) / "kvqt-metal-source")
         previous = os.environ.get("TRITON_MSL_NO_COMPILE")
         os.environ["TRITON_MSL_NO_COMPILE"] = "1"
         try:

@@ -23,6 +23,7 @@ async function api(path, body) {
 }
 function nav(next) {
   view = next;
+  document.body.dataset.view = next;
   for (const key of ["bench", "history", "ref"]) el(key).hidden = key !== next;
   el("workspace").hidden = next === "ref";
   el("config").hidden = next !== "bench";
@@ -143,13 +144,28 @@ function activity(run, data) {
   const live = ["Running","Stopping"].includes(run.status);
   const phases = data.events.filter(e=>e.kind==="phase");
   const current = phases.at(-1);
-  const tokens = data.events.filter(e=>e.kind==="token");
+  const repeats = run.task === "repeat";
+  const starts = [];
+  if (repeats) data.events.forEach((e,i)=>{
+    if (e.kind==="phase" && e.label==="Prefilling layer caches") starts.push(i);
+  });
+  const choice = el("passChoice");
+  el("passControl").hidden = !repeats;
+  if (choice.dataset.run !== run.id) {
+    choice.replaceChildren(); choice.dataset.run = run.id;
+  }
+  for (let n=choice.options.length; n<starts.length; n++) {
+    choice.add(new Option("Pass "+(n+1)+" · "+data.events[starts[n]].mode.toUpperCase(), String(n)));
+  }
+  const n = choice.selectedIndex;
+  const pass = repeats && n>=0 ? data.events.slice(starts[n],starts[n+1]) : data.events;
+  const tokens = pass.filter(e=>e.kind==="token");
   const intervals = tokens.map(e=>e.interval_ms).filter(Number.isFinite);
   const elapsedMs = intervals.reduce((sum, ms)=>sum+ms, 0);
-  el("rateCell").hidden = run.task !== "generate";
+  el("responseStage").hidden = run.task !== "generate" && !repeats;
   el("rateLabel").textContent = live ? "Live decode rate" : "Decode rate";
   el("liveRate").textContent = elapsedMs > 0
-    ? (1000 * intervals.length / elapsedMs).toFixed(2) + " tok/s"
+    ? (1000 * intervals.length / elapsedMs).toFixed(2)
     : "—";
   const details = e=>Object.entries(e).filter(([k])=>!["time","kind","label"].includes(k))
     .map(([k,v])=>k.replaceAll("_"," ")+" "+v).join(" · ");
@@ -163,7 +179,14 @@ function activity(run, data) {
     current ? current.label + (details(current) ? " · "+details(current) : "") :
     (data.child_name ? "Writing "+data.child_name : "Running "+(run.command?.find(s=>s.endsWith(".py")||s.endsWith(".sh")) || run.task))) :
     run.status + (run.exit_code != null ? " · exit "+run.exit_code : "");
-  el("completion").hidden = !tokens.length;
+  const stopped = pass.findLast(e=>["Response complete","Token limit reached","Context limit reached"].includes(e.label));
+  el("stageStatus").textContent = stopped?.label || (repeats && tokens.length===32 ? "32-token benchmark sample" : run.status);
+  el("stagePrompt").textContent = run.settings.prompt || "";
+  el("stageMeta").textContent = ["Qwen2.5-1.5B-Instruct", repeats ? pass.find(e=>e.mode)?.mode : run.settings.format, run.settings.device].filter(Boolean).join(" / ");
+  if (!tokens.length) {
+    el("generated").textContent = live ? (current?.label || "Starting generation…") : "See raw output for this run.";
+    el("tokenInfo").textContent = "";
+  }
   const showGroup = !!tokens.length && run.task==="generate" && run.settings.format==="int8";
   el("groupView").hidden = !showGroup;
   if (showGroup) {
@@ -180,7 +203,13 @@ function activity(run, data) {
   el("workspace").classList.toggle("executing", live);
   if (tokens.length) {
     const last=tokens.at(-1);
-    el("generated").textContent=data.events.filter(e=>e.kind==="text").map(e=>e.text).join("");
+    const text = pass.filter(e=>e.kind==="text").map(e=>e.text).join("") || (n===starts.length-1 && data.savedText) || (live ? "Waiting for decoded text…" : "Text was not recorded for this trial.");
+    const reader = el("reader");
+    if (text !== el("generated").textContent) {
+      const follow = reader.scrollHeight-reader.clientHeight-reader.scrollTop < 40;
+      el("generated").textContent = text;
+      if (live && follow) reader.scrollTop = reader.scrollHeight;
+    }
     el("tokenInfo").textContent="Token "+last.index+" · ID "+last.token_id+" · "+last.visible+" cached positions per layer · "+last.layers+" layer updates";
   }
   const events=[{time:began,label:"Run started",kind:"phase"},...phases];
@@ -211,6 +240,10 @@ async function output() {
   const data = await api("/runs/" + r.id);
   if (r.id !== selected) return;
   data.events ??= []; data.samples ??= [];
+  if (r.task === "repeat" && data.files.includes("decoded-response.txt")) {
+    data.savedText = await (await fetch("/runs/"+r.id+"/decoded-response.txt")).text();
+    if (r.id !== selected) return;
+  }
   activity(r,data);
   await summary(r, data);
   if (r.id !== selected) return;
@@ -245,6 +278,7 @@ async function refresh() {
     el("connection").className = "online";
     if (!initialized) {
       Object.entries(state.tasks).forEach(([key,[title]]) => el("task").append(new Option(title,key)));
+      el("task").value = "generate";
       configure(); initialized = true;
     }
     if (!selected) selected = state.runs[0]?.id;
@@ -253,6 +287,7 @@ async function refresh() {
     el("host").textContent = "Host disconnected"; el("connection").className = ""; el("run").disabled = true;
   } finally { refreshing = false; }
 }
+el("passChoice").onchange = refresh;
 el("task").onchange = configure;
 el("form").onsubmit = async e => {
   e.preventDefault();
@@ -264,7 +299,7 @@ el("form").onsubmit = async e => {
     el("status").textContent = r.status; el("log").textContent = "Starting process…";
     await refresh();
     inspect("activityPanel");
-    el("output").scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+    el(["generate","repeat"].includes(r.task) ? "responseStage" : "output").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   } catch (err) { el("error").textContent = err.message; }
   finally { sending = false; controls(); }
 };

@@ -214,7 +214,8 @@ def run(args):
             for trial in range(args.repeats + 1):
                 for i in range(len(modes)):
                     fmt = modes[(trial+i) % len(modes)]
-                    result, _ = generate(model, tokenizer, ids, fmt, scales, limit, stop_ids, timed=True)
+                    emit("phase", "Generation trial", mode=fmt, trial=trial)
+                    result, _ = generate(model, tokenizer, ids, fmt, scales, limit, stop_ids, stream=True)
                     intervals = len(result["generated_token_ids"])-1
                     seconds = result["decode_seconds"]
                     if intervals < 1 or seconds <= 0:
